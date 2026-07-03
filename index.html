@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hjem</title>
+<script src="links.js"></script>
+<style>
+:root {
+  --bg: #15171c;
+  --panel: #1d2027;
+  --panel-hover: #262a33;
+  --border: #2c303a;
+  --text: #e8e8ec;
+  --text-dim: #8a8d96;
+  --accent: #7dd3a8;
+  --accent-dim: #45594d;
+  --key-bg: #0f1115;
+  --danger: #c0392b;
+  --overlay-bg: rgba(10,11,14,0.82);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+#bgOverlay { position: fixed; inset: 0; z-index: 0; pointer-events: none; transition: background .3s, backdrop-filter .3s; }
+
+/* ── WRAP ── */
+.wrap {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 980px;
+  padding: 40px 24px 120px;
+  display: flex; flex-direction: column; align-items: center; gap: 32px;
+}
+
+/* ── CLOCK ── */
+.clock-wrap { text-align: center; padding: 10px 20px; border-radius: 12px; transition: background .2s, border .2s; }
+.clock-wrap.edit-highlight { background: rgba(0,0,0,.45); border: 1px solid #555; }
+#clock-time { font-weight: 600; letter-spacing: -1px; line-height: 1; }
+#clock-date { margin-top: 6px; color: var(--text-dim); text-transform: capitalize; }
+
+/* ── GRID ── */
+#grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 14px;
+}
+#grid.list-layout { display: flex; flex-direction: column; gap: 8px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+  padding: 18px 10px 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  color: var(--text); cursor: pointer; position: relative;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease;
+  user-select: none;
+}
+#grid.list-layout .card { flex-direction: row; padding: 12px 16px; border-radius: 12px; gap: 14px; }
+.card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; }
+#grid.list-layout .card:hover { transform: translateX(3px); }
+.card:active { transform: scale(.97); }
+
+.card .icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  border-radius: 12px; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.card .icon svg { width: 22px; height: 22px; }
+.card .label { font-size: 13px; text-align: center; line-height: 1.25; }
+#grid.list-layout .card .label { text-align: left; font-size: 14px; }
+
+.card .key {
+  position: absolute; top: 8px; right: 8px;
+  min-width: 18px; height: 18px; padding: 0 4px; border-radius: 6px;
+  background: var(--key-bg); border: 1px solid var(--border);
+  color: var(--accent); font-family: monospace; font-size: 11px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+#grid.list-layout .card .key { position: static; margin-left: auto; }
+
+/* edit overlay on card */
+.card .edit-overlay {
+  display: none; position: absolute; inset: 0; border-radius: 18px;
+  background: rgba(0,0,0,.55); flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+}
+body.edit-mode .card .edit-overlay { display: flex; }
+.card .edit-overlay button {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 4px 10px;
+  font-size: 11px; cursor: pointer; width: 80%;
+}
+.card .edit-overlay button:hover { background: var(--panel-hover); }
+.card .edit-overlay button.danger:hover { background: var(--danger); border-color: var(--danger); }
+
+/* ── ADD CARD ── */
+.card.add-card {
+  border-style: dashed; border-color: var(--border);
+  background: transparent; color: var(--text-dim); font-size: 28px;
+}
+.card.add-card:hover { color: var(--text); border-color: var(--accent-dim); background: var(--panel); }
+
+/* ── FOLDER CARD ── */
+.card.folder-card .icon { background: transparent; }
+.card.folder-card .icon svg { width: 34px; height: 34px; }
+
+/* ── ADD POPUP ── */
+.add-popup {
+  position: fixed; inset: 0; z-index: 50;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+}
+.add-popup.open { display: flex; }
+.add-popup-box {
+  background: #1a1d24; border: 1px solid var(--border);
+  border-radius: 20px; padding: 28px 24px;
+  width: 340px; display: flex; flex-direction: column; gap: 16px;
+}
+.add-type-row { display: flex; gap: 16px; justify-content: center; }
+.add-type-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: var(--panel); border: 2px solid var(--border);
+  border-radius: 16px; padding: 18px 10px; cursor: pointer; transition: border-color .15s;
+  color: var(--text); font-size: 13px;
+}
+.add-type-btn .big-icon { font-size: 44px; }
+.add-type-btn:hover, .add-type-btn.selected { border-color: var(--accent); }
+
+.add-form { display: none; flex-direction: column; gap: 10px; }
+.add-form.visible { display: flex; }
+.add-form input, .add-form select, .add-form textarea {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 13px; width: 100%;
+}
+.add-form input:focus, .add-form select:focus, .add-form textarea:focus { outline: 1px solid var(--accent-dim); }
+.add-form textarea { resize: vertical; min-height: 70px; font-family: monospace; font-size: 11px; }
+.add-form .color-row { display: flex; gap: 8px; align-items: center; }
+.add-form .color-row label { font-size: 12px; color: var(--text-dim); flex: 1; }
+.add-form .color-row input[type=color] { width: 44px; height: 30px; padding: 2px 3px; border-radius: 6px; cursor: pointer; }
+.add-form .range-row { display: flex; align-items: center; gap: 8px; }
+.add-form .range-row label { font-size: 12px; color: var(--text-dim); flex: 1; }
+.add-form .range-row input[type=range] { flex: 2; accent-color: var(--accent); }
+.add-form .range-row span { font-size: 11px; color: var(--accent); min-width: 30px; font-family: monospace; }
+
+.icon-preview {
+  width: 52px; height: 52px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; align-self: center; border: 1px solid var(--border);
+}
+.icon-preview svg { width: 26px; height: 26px; }
+
+.popup-btn-row { display: flex; gap: 8px; }
+.popup-btn-row button {
+  flex: 1; padding: 10px 0; border-radius: 10px; border: none;
+  font-size: 13px; cursor: pointer; font-weight: 500;
+}
+.popup-btn-row .btn-create { background: var(--accent-dim); color: var(--text); }
+.popup-btn-row .btn-create:hover { opacity: .85; }
+.popup-btn-row .btn-cancel { background: var(--bg); color: var(--text-dim); border: 1px solid var(--border); }
+.popup-btn-row .btn-cancel:hover { background: var(--panel); }
+
+/* ── FOLDER OVERLAY ── */
+.folder-overlay {
+  position: fixed; inset: 0; z-index: 40;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(8,9,12,.78); backdrop-filter: blur(6px);
+}
+.folder-overlay.open { display: flex; }
+.folder-overlay-box {
+  background: #1a1d24; border: 1px solid #2a2d36;
+  border-radius: 20px; padding: 22px 20px;
+  width: 500px; max-width: 96vw;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.folder-overlay-header {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16px; font-weight: 600;
+}
+.folder-overlay-header .close-btn {
+  margin-left: auto; background: none; border: none;
+  color: var(--text-dim); font-size: 18px; cursor: pointer;
+}
+.folder-overlay-header .close-btn:hover { color: var(--text); }
+#folderGrid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px;
+}
+
+/* ── EDIT MODAL ── */
+.edit-modal {
+  position: fixed; inset: 0; z-index: 60;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+}
+.edit-modal.open { display: flex; }
+.edit-modal-box {
+  background: #1a1d24; border: 1px solid var(--border);
+  border-radius: 20px; padding: 24px 22px; width: 340px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.edit-modal-box h3 { font-size: 14px; font-weight: 600; }
+.edit-modal-box input, .edit-modal-box select, .edit-modal-box textarea {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 13px; width: 100%;
+}
+.edit-modal-box textarea { font-family: monospace; font-size: 11px; min-height: 60px; resize: vertical; }
+.edit-modal-box input:focus, .edit-modal-box select:focus { outline: 1px solid var(--accent-dim); }
+.edit-modal-color-row { display: flex; gap: 8px; align-items: center; }
+.edit-modal-color-row label { font-size: 12px; color: var(--text-dim); flex: 1; }
+.edit-modal-color-row input[type=color] { width: 44px; height: 30px; padding: 2px 3px; border-radius: 6px; cursor: pointer; }
+
+/* ── REORDER PANEL ── */
+.reorder-panel {
+  position: fixed; inset: 0; z-index: 55;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+}
+.reorder-panel.open { display: flex; }
+.reorder-box {
+  background: #1a1d24; border: 1px solid var(--border);
+  border-radius: 20px; padding: 22px; width: 360px; max-height: 80vh;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.reorder-box h3 { font-size: 14px; font-weight: 600; }
+.reorder-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 50vh; }
+.reorder-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px;
+  cursor: grab; user-select: none;
+}
+.reorder-item.dragging { opacity: .4; cursor: grabbing; }
+.reorder-item.drag-over { border-color: var(--accent); }
+.reorder-item .ri-icon { font-size: 18px; width: 28px; text-align: center; }
+.reorder-item .ri-name { flex: 1; font-size: 13px; }
+.reorder-item .ri-arrows { display: flex; flex-direction: column; gap: 2px; }
+.reorder-item .ri-arrows button {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text-dim); font-size: 10px;
+  width: 22px; height: 18px; cursor: pointer; line-height: 1;
+}
+.reorder-item .ri-arrows button:hover { background: var(--panel-hover); color: var(--text); }
+
+/* ── PASTE BAR ── */
+.paste-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: #11131799; backdrop-filter: blur(10px); border-top: 1px solid var(--border);
+}
+.paste-bar input {
+  flex: 1; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; color: var(--text);
+  font-family: monospace; font-size: 12px;
+}
+.paste-bar input:focus { outline: 1px solid var(--accent-dim); }
+.paste-bar input::placeholder { color: var(--text-dim); }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text-dim);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px; transition: background .15s, color .15s; flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--panel-hover); color: var(--text); }
+.icon-btn:disabled { opacity: .3; cursor: default; pointer-events: none; }
+.icon-btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* ── FAB CLUSTER ── */
+.fab-cluster {
+  position: fixed; bottom: 58px; right: 18px; z-index: 10;
+  display: flex; flex-direction: row; align-items: flex-end; gap: 8px;
+}
+.fab {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text-dim); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; transition: background .15s, color .15s, border-color .15s;
+}
+.fab:hover { background: var(--panel-hover); color: var(--text); }
+.fab.active { border-color: var(--accent-dim); color: var(--accent); }
+
+/* ── SIDE PANELS ── */
+.side-panel {
+  position: fixed; bottom: 104px; right: 18px; z-index: 9;
+  width: 300px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px;
+  display: none; flex-direction: column; gap: 12px;
+}
+.side-panel.open { display: flex; }
+.panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); font-weight: 600; }
+.side-panel label { font-size: 12px; color: var(--text-dim); display: flex; flex-direction: column; gap: 6px; }
+.side-panel input[type=text], .side-panel input[type=color] {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 13px;
+}
+.side-panel input[type=text]:focus { outline: 1px solid var(--accent-dim); }
+.side-panel input[type=color] { height: 34px; padding: 2px 4px; cursor: pointer; }
+.side-panel input[type=range] { width: 100%; accent-color: var(--accent); }
+.side-panel .row { display: flex; gap: 8px; align-items: center; }
+.side-panel button {
+  flex: 1; background: var(--accent-dim); border: none; border-radius: 8px;
+  padding: 8px 0; color: var(--text); font-size: 12px; cursor: pointer;
+}
+.side-panel button:hover { opacity: .85; }
+.side-panel button.secondary { background: var(--bg); border: 1px solid var(--border); }
+.side-panel button.toggle-btn { background: var(--bg); border: 1px solid var(--border); }
+.side-panel button.toggle-btn.active { background: var(--accent-dim); border-color: var(--accent-dim); }
+.side-panel hr { border: none; border-top: 1px solid var(--border); }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.slider-row input[type=range] { flex: 1; }
+.slider-val { font-size: 11px; color: var(--accent); font-family: monospace; min-width: 36px; text-align: right; }
+.layout-btns { display: none; gap: 8px; }
+.layout-btns.edit-visible { display: flex; }
+
+/* folder SVG default color */
+.folder-svg { fill: #f5a623; }
+</style>
+</head>
+<body>
+
+<div id="bgOverlay"></div>
+
+<div class="wrap">
+  <div class="clock-wrap" id="clockWrap">
+    <div id="clock-time">--:--</div>
+    <div id="clock-date"></div>
+  </div>
+  <div id="grid"></div>
+</div>
+
+<!-- Paste bar -->
+<div class="paste-bar">
+  <input type="text" id="pasteInput" placeholder="Ctrl+V — SVG eller tekst, whitespace fjernes automatisk">
+  <button class="icon-btn" id="copyBtn" title="Kopier" disabled>⎘</button>
+  <button class="icon-btn danger" id="clearBtn" title="Tøm" disabled>🗑</button>
+</div>
+
+<!-- FABs -->
+<div class="fab-cluster">
+  <div class="fab" id="reorderBtn" title="Sorter">⇅</div>
+  <div class="fab" id="editBtn" title="Rediger">✏️</div>
+  <div class="fab" id="settingsBtn" title="Innstillinger">⚙</div>
+</div>
+
+<!-- Settings panel -->
+<div class="side-panel" id="settingsPanel">
+  <div class="panel-title">Bakgrunn</div>
+  <label>Bilde-URL<input type="text" id="bgInput" placeholder="https://..."></label>
+  <div class="row">
+    <button id="bgSave">Lagre</button>
+    <button id="bgClear" class="secondary">Fjern bilde</button>
+  </div>
+  <hr>
+  <label>Mørklegging<div class="slider-row"><input type="range" id="bgDarken" min="0" max="90" step="5"><span class="slider-val" id="bgDarkenVal">0%</span></div></label>
+  <label>Blur<div class="slider-row"><input type="range" id="bgBlur" min="0" max="30" step="1"><span class="slider-val" id="bgBlurVal">0px</span></div></label>
+  <label><div class="row" style="justify-content:space-between"><span>Glow</span><input type="checkbox" id="bgGlow"></div></label>
+</div>
+
+<!-- Edit panel -->
+<div class="side-panel" id="editPanel">
+  <div class="panel-title">Klokke</div>
+  <label>Størrelse<div class="slider-row"><input type="range" id="timeSize" min="2" max="250"><span class="slider-val" id="timeSizeVal">56px</span></div></label>
+  <label>Farge<input type="color" id="timeColor"></label>
+  <hr>
+  <div class="panel-title">Dato</div>
+  <label>Størrelse<div class="slider-row"><input type="range" id="dateSize" min="2" max="250"><span class="slider-val" id="dateSizeVal">14px</span></div></label>
+  <label>Farge<input type="color" id="dateColor"></label>
+  <hr>
+  <div class="panel-title">Layout</div>
+  <div class="layout-btns edit-visible" id="layoutBtns">
+    <button class="toggle-btn" id="layoutGrid">▦ Grid</button>
+    <button class="toggle-btn" id="layoutList">☰ Liste</button>
+  </div>
+</div>
+
+<!-- ADD popup -->
+<div class="add-popup" id="addPopup">
+  <div class="add-popup-box">
+    <div class="add-type-row">
+      <div class="add-type-btn" id="typeShortcut">
+        <div class="big-icon">📄</div>
+        <span>Snarvei</span>
+      </div>
+      <div class="add-type-btn" id="typeFolder">
+        <div class="big-icon">📁</div>
+        <span>Mappe</span>
+      </div>
+    </div>
+
+    <!-- Shortcut form -->
+    <div class="add-form" id="shortcutForm">
+      <div class="icon-preview" id="scPreview">📄</div>
+      <input type="text" id="scName" placeholder="Navn">
+      <textarea id="scIcon" placeholder="Emoji eller <svg ...>...</svg>"></textarea>
+      <div class="color-row">
+        <label>Fill</label><input type="color" id="scFill" value="#ffffff">
+        <label>Bakgrunn</label><input type="color" id="scBg" value="#1d2027">
+      </div>
+      <div class="range-row">
+        <label>Padding</label>
+        <input type="range" id="scPadding" min="0" max="12" value="4">
+        <span id="scPaddingVal">4px</span>
+      </div>
+      <input type="text" id="scUrl" placeholder="https://...">
+      <select id="scFolder"><option value="">Ingen mappe</option></select>
+      <div class="popup-btn-row">
+        <button class="btn-cancel" id="scCancel">Avbryt</button>
+        <button class="btn-create" id="scCreate">Legg til</button>
+      </div>
+    </div>
+
+    <!-- Folder form -->
+    <div class="add-form" id="folderForm">
+      <div class="icon-preview" id="folPreview"></div>
+      <input type="text" id="folName" placeholder="Mappenavn">
+      <div class="color-row">
+        <label>Mappe fill</label><input type="color" id="folFill" value="#f5a623">
+        <label>Bakgrunn</label><input type="color" id="folBg" value="#1d2027">
+      </div>
+      <div class="popup-btn-row">
+        <button class="btn-cancel" id="folCancel">Avbryt</button>
+        <button class="btn-create" id="folCreate">Opprett</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOLDER overlay -->
+<div class="folder-overlay" id="folderOverlay">
+  <div class="folder-overlay-box">
+    <div class="folder-overlay-header">
+      <span id="folderOverlayTitle">Mappe</span>
+      <button class="close-btn" id="closeFolderOverlay">✕</button>
+    </div>
+    <div id="folderGrid"></div>
+  </div>
+</div>
+
+<!-- EDIT modal -->
+<div class="edit-modal" id="editModal">
+  <div class="edit-modal-box">
+    <h3 id="editModalTitle">Rediger</h3>
+    <input type="text" id="emName" placeholder="Navn">
+    <textarea id="emIcon" placeholder="Emoji eller <svg ...>...</svg>"></textarea>
+    <div class="edit-modal-color-row">
+      <label>Fill</label><input type="color" id="emFill" value="#ffffff">
+      <label>Bakgrunn</label><input type="color" id="emBg" value="#1d2027">
+    </div>
+    <input type="text" id="emUrl" placeholder="https://..." id="emUrl">
+    <select id="emFolder"><option value="">Ingen mappe</option></select>
+    <div id="emFolderFields">
+      <div class="edit-modal-color-row" style="margin-top:6px">
+        <label>Mappe fill</label><input type="color" id="emFolFill" value="#f5a623">
+        <label>Bakgrunn</label><input type="color" id="emFolBg" value="#1d2027">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button id="emMoveOut" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text-dim);font-size:12px;cursor:pointer;display:none">↑ Flytt ut av mappe</button>
+      <button id="emDelete" style="flex:1;background:var(--danger);border:none;border-radius:8px;padding:8px;color:#fff;font-size:12px;cursor:pointer">Slett</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="emCancel" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text-dim);font-size:12px;cursor:pointer">Avbryt</button>
+      <button id="emSave" style="flex:1;background:var(--accent-dim);border:none;border-radius:8px;padding:8px;color:var(--text);font-size:12px;cursor:pointer">Lagre</button>
+    </div>
+  </div>
+</div>
+
+<!-- REORDER panel -->
+<div class="reorder-panel" id="reorderPanel">
+  <div class="reorder-box">
+    <h3>Sorter snarveier</h3>
+    <select id="reorderScope" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:13px">
+      <option value="global">Global liste</option>
+    </select>
+    <div class="reorder-list" id="reorderList"></div>
+    <div style="display:flex;gap:8px">
+      <button id="reorderClose" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text-dim);font-size:13px;cursor:pointer">Lukk</button>
+      <button id="reorderSave" style="flex:1;background:var(--accent-dim);border:none;border-radius:8px;padding:9px;color:var(--text);font-size:13px;cursor:pointer">Lagre</button>
+    </div>
+    <button id="downloadLinks" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text-dim);font-size:12px;cursor:pointer;width:100%">⬇ Last ned links.js</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// FOLDER SVG (farge settes via fill-attributt)
+// ═══════════════════════════════════════════════════════
+function folderSVG(fill = "#f5a623", size = 34) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
+    <path fill="${fill}" d="M10 4H2v16h20V6H12l-2-2z"/>
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATE
+// ═══════════════════════════════════════════════════════
+function navigate(url) {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+// ═══════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════
+const S = {
+  get: (k, fb = null) => { try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : fb; } catch { return fb; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+// ═══════════════════════════════════════════════════════
+// DATA — shortcuts + folders
+// ═══════════════════════════════════════════════════════
+function uid() { return "_" + Math.random().toString(36).slice(2, 9); }
+
+// Merge LINKS (from links.js) with localStorage
+function loadData() {
+  const stored = S.get("sp_shortcuts", null);
+  if (stored) return stored;
+  // First load: import from links.js
+  return (typeof LINKS !== "undefined" ? LINKS : []).map(l => ({
+    id: uid(), name: l.label, icon: l.icon,
+    iconFill: "#ffffff", iconBg: "#1d2027", iconPadding: 4,
+    url: l.url, folderId: null
+  }));
+}
+
+let shortcuts = loadData();
+let folders   = S.get("sp_folders", []);
+
+function saveData() {
+  S.set("sp_shortcuts", shortcuts);
+  S.set("sp_folders", folders);
+}
+
+// ═══════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════
+const cfg = {
+  bgUrl:     S.get("sp_bgUrl", ""),
+  bgDarken:  S.get("sp_bgDarken", 0),
+  bgBlur:    S.get("sp_bgBlur", 0),
+  bgGlow:    S.get("sp_bgGlow", false),
+  timeSize:  S.get("sp_timeSize", 56),
+  timeColor: S.get("sp_timeColor", "#e8e8ec"),
+  dateSize:  S.get("sp_dateSize", 14),
+  dateColor: S.get("sp_dateColor", "#8a8d96"),
+  layout:    S.get("sp_layout", "grid"),
+};
+function saveCfg() { Object.entries(cfg).forEach(([k,v]) => S.set("sp_"+k, v)); }
+
+let editMode = false;
+let activeFolderId = null; // which folder overlay is open
+
+// ═══════════════════════════════════════════════════════
+// APPLY CONFIG
+// ═══════════════════════════════════════════════════════
+function applyAll() {
+  document.body.style.backgroundImage = cfg.bgUrl ? `url("${cfg.bgUrl}")` : "";
+  const ov = document.getElementById("bgOverlay");
+  ov.style.background = cfg.bgDarken > 0 ? `rgba(0,0,0,${cfg.bgDarken/100})` : "none";
+  ov.style.backdropFilter = cfg.bgBlur > 0 ? `blur(${cfg.bgBlur}px)` : "";
+  ov.style.boxShadow = cfg.bgGlow ? "inset 0 0 120px rgba(125,211,168,.07)" : "";
+
+  const timeEl = document.getElementById("clock-time");
+  const dateEl = document.getElementById("clock-date");
+  timeEl.style.fontSize = cfg.timeSize + "px";
+  timeEl.style.color    = cfg.timeColor;
+  dateEl.style.fontSize = cfg.dateSize + "px";
+  dateEl.style.color    = cfg.dateColor;
+
+  const grid = document.getElementById("grid");
+  grid.classList.toggle("list-layout", cfg.layout === "list");
+  document.getElementById("layoutGrid").classList.toggle("active", cfg.layout === "grid");
+  document.getElementById("layoutList").classList.toggle("active", cfg.layout === "list");
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER ICON
+// ═══════════════════════════════════════════════════════
+function renderIcon(iconEl, icon, fill, bg, padding) {
+  iconEl.style.background = bg || "var(--bg)";
+  iconEl.style.padding    = (padding ?? 4) + "px";
+  if (typeof icon === "string" && icon.trimStart().startsWith("<")) {
+    // SVG — inject fill if no fill attr set
+    let svg = icon;
+    if (!svg.includes('fill=') && fill) {
+      svg = svg.replace('<svg', `<svg fill="${fill}"`);
+    }
+    iconEl.innerHTML = svg;
+  } else {
+    iconEl.innerHTML = "";
+    iconEl.textContent = icon || "🔗";
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// KEY LABEL: index → key char
+// ═══════════════════════════════════════════════════════
+function keyLabel(idx) {
+  if (idx < 9) return String(idx + 1);
+  if (idx === 9) return "0";
+  return "";
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD CARD (shared for grid + folder overlay)
+// ═══════════════════════════════════════════════════════
+function buildCard(sc, idx, inFolder = false) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.id = sc.id;
+  card.tabIndex = 0;
+
+  const keyEl = document.createElement("div");
+  keyEl.className = "key";
+  const k = keyLabel(idx);
+  keyEl.textContent = k;
+  keyEl.style.display = k ? "" : "none";
+
+  const iconEl = document.createElement("div");
+  iconEl.className = "icon";
+  renderIcon(iconEl, sc.icon, sc.iconFill, sc.iconBg, sc.iconPadding);
+
+  const labelEl = document.createElement("div");
+  labelEl.className = "label";
+  labelEl.textContent = sc.name;
+
+  // edit overlay
+  const eo = document.createElement("div");
+  eo.className = "edit-overlay";
+  const editBtn2 = document.createElement("button");
+  editBtn2.textContent = "✏ Rediger";
+  editBtn2.addEventListener("click", e => { e.stopPropagation(); openEditModal(sc.id, inFolder); });
+  eo.appendChild(editBtn2);
+  if (inFolder) {
+    const mvBtn = document.createElement("button");
+    mvBtn.textContent = "↑ Flytt ut";
+    mvBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      sc.folderId = null;
+      saveData(); renderGrid(); renderFolderOverlay(activeFolderId);
+    });
+    eo.appendChild(mvBtn);
+  }
+
+  card.appendChild(keyEl);
+  card.appendChild(iconEl);
+  card.appendChild(labelEl);
+  card.appendChild(eo);
+
+  card.addEventListener("click", () => {
+    if (editMode) return;
+    navigate(sc.url);
+  });
+
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER MAIN GRID
+// ═══════════════════════════════════════════════════════
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  // Global shortcuts (no folder)
+  const global = shortcuts.filter(s => !s.folderId);
+  global.forEach((sc, idx) => {
+    grid.appendChild(buildCard(sc, idx));
+  });
+
+  // Folders
+  folders.forEach((folder, fi) => {
+    const card = document.createElement("div");
+    card.className = "card folder-card";
+    card.dataset.folderId = folder.id;
+    card.tabIndex = 0;
+
+    const iconEl = document.createElement("div");
+    iconEl.className = "icon";
+    iconEl.style.background = folder.bg || "#1d2027";
+    iconEl.innerHTML = folderSVG(folder.fill || "#f5a623", 30);
+
+    const labelEl = document.createElement("div");
+    labelEl.className = "label";
+    labelEl.textContent = folder.name;
+
+    // edit overlay for folder
+    const eo = document.createElement("div");
+    eo.className = "edit-overlay";
+    const editFolBtn = document.createElement("button");
+    editFolBtn.textContent = "✏ Rediger";
+    editFolBtn.addEventListener("click", e => { e.stopPropagation(); openEditModal(folder.id, false, true); });
+    const delFolBtn = document.createElement("button");
+    delFolBtn.textContent = "🗑 Slett mappe";
+    delFolBtn.className = "danger";
+    delFolBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (!confirm(`Slett mappen "${folder.name}"? Snarveiene flyttes til global liste.`)) return;
+      shortcuts.forEach(s => { if (s.folderId === folder.id) s.folderId = null; });
+      folders = folders.filter(f => f.id !== folder.id);
+      saveData(); renderGrid(); populateFolderDropdowns();
+    });
+    eo.appendChild(editFolBtn);
+    eo.appendChild(delFolBtn);
+    card.appendChild(iconEl);
+    card.appendChild(labelEl);
+    card.appendChild(eo);
+
+    card.addEventListener("click", () => {
+      if (editMode) return;
+      openFolderOverlay(folder.id);
+    });
+
+    grid.appendChild(card);
+  });
+
+  // Add button (always last)
+  const addCard = document.createElement("div");
+  addCard.className = "card add-card";
+  addCard.title = "Legg til";
+  addCard.innerHTML = `<span>＋</span>`;
+  addCard.addEventListener("click", openAddPopup);
+  grid.appendChild(addCard);
+}
+
+// ═══════════════════════════════════════════════════════
+// FOLDER OVERLAY
+// ═══════════════════════════════════════════════════════
+function openFolderOverlay(folderId) {
+  activeFolderId = folderId;
+  renderFolderOverlay(folderId);
+  document.getElementById("folderOverlay").classList.add("open");
+}
+
+function renderFolderOverlay(folderId) {
+  const folder = folders.find(f => f.id === folderId);
+  if (!folder) return;
+  document.getElementById("folderOverlayTitle").textContent = folder.name;
+  const fg = document.getElementById("folderGrid");
+  fg.innerHTML = "";
+  const items = shortcuts.filter(s => s.folderId === folderId);
+  items.forEach((sc, idx) => {
+    fg.appendChild(buildCard(sc, idx, true));
+  });
+}
+
+document.getElementById("closeFolderOverlay").addEventListener("click", () => {
+  document.getElementById("folderOverlay").classList.remove("open");
+  activeFolderId = null;
+});
+document.getElementById("folderOverlay").addEventListener("click", e => {
+  if (e.target === document.getElementById("folderOverlay")) {
+    document.getElementById("folderOverlay").classList.remove("open");
+    activeFolderId = null;
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// ADD POPUP
+// ═══════════════════════════════════════════════════════
+function openAddPopup() {
+  // reset
+  document.getElementById("typeShortcut").classList.remove("selected");
+  document.getElementById("typeFolder").classList.remove("selected");
+  document.getElementById("shortcutForm").classList.remove("visible");
+  document.getElementById("folderForm").classList.remove("visible");
+  document.getElementById("scName").value = "";
+  document.getElementById("scIcon").value = "";
+  document.getElementById("scUrl").value = "";
+  document.getElementById("scFill").value = "#ffffff";
+  document.getElementById("scBg").value = "#1d2027";
+  document.getElementById("scPadding").value = 4;
+  document.getElementById("scPaddingVal").textContent = "4px";
+  document.getElementById("scPreview").textContent = "📄";
+  document.getElementById("folName").value = "";
+  document.getElementById("folFill").value = "#f5a623";
+  document.getElementById("folBg").value = "#1d2027";
+  updateFolPreview();
+  populateFolderDropdowns();
+  document.getElementById("addPopup").classList.add("open");
+}
+
+document.getElementById("addPopup").addEventListener("click", e => {
+  if (e.target === document.getElementById("addPopup")) closeAddPopup();
+});
+function closeAddPopup() { document.getElementById("addPopup").classList.remove("open"); }
+
+document.getElementById("typeShortcut").addEventListener("click", () => {
+  document.getElementById("typeShortcut").classList.add("selected");
+  document.getElementById("typeFolder").classList.remove("selected");
+  document.getElementById("shortcutForm").classList.add("visible");
+  document.getElementById("folderForm").classList.remove("visible");
+});
+document.getElementById("typeFolder").addEventListener("click", () => {
+  document.getElementById("typeFolder").classList.add("selected");
+  document.getElementById("typeShortcut").classList.remove("selected");
+  document.getElementById("folderForm").classList.add("visible");
+  document.getElementById("shortcutForm").classList.remove("visible");
+});
+
+// shortcut preview
+function updateScPreview() {
+  const icon    = document.getElementById("scIcon").value.trim() || "📄";
+  const fill    = document.getElementById("scFill").value;
+  const bg      = document.getElementById("scBg").value;
+  const padding = +document.getElementById("scPadding").value;
+  const prev    = document.getElementById("scPreview");
+  prev.style.background = bg;
+  prev.style.padding    = padding + "px";
+  if (icon.trimStart().startsWith("<")) {
+    let svg = icon;
+    if (!svg.includes("fill=")) svg = svg.replace("<svg", `<svg fill="${fill}"`);
+    prev.innerHTML = svg;
+    const s = prev.querySelector("svg");
+    if (s) { s.style.width = "28px"; s.style.height = "28px"; }
+  } else {
+    prev.innerHTML = "";
+    prev.textContent = icon;
+  }
+}
+["scIcon","scFill","scBg"].forEach(id => document.getElementById(id).addEventListener("input", updateScPreview));
+document.getElementById("scPadding").addEventListener("input", () => {
+  document.getElementById("scPaddingVal").textContent = document.getElementById("scPadding").value + "px";
+  updateScPreview();
+});
+
+// folder preview
+function updateFolPreview() {
+  const fill = document.getElementById("folFill").value;
+  const bg   = document.getElementById("folBg").value;
+  const prev = document.getElementById("folPreview");
+  prev.style.background = bg;
+  prev.innerHTML = folderSVG(fill, 30);
+}
+["folFill","folBg"].forEach(id => document.getElementById(id).addEventListener("input", updateFolPreview));
+
+// create shortcut
+document.getElementById("scCreate").addEventListener("click", () => {
+  const name = document.getElementById("scName").value.trim();
+  const url  = document.getElementById("scUrl").value.trim();
+  if (!name || !url) return alert("Navn og URL er påkrevd.");
+  const folderId = document.getElementById("scFolder").value || null;
+  if (folderId) {
+    const count = shortcuts.filter(s => s.folderId === folderId).length;
+    if (count >= 10) return alert("Mappen er full (maks 10).");
+  }
+  shortcuts.push({
+    id: uid(), name,
+    icon: document.getElementById("scIcon").value.trim() || "🔗",
+    iconFill: document.getElementById("scFill").value,
+    iconBg: document.getElementById("scBg").value,
+    iconPadding: +document.getElementById("scPadding").value,
+    url, folderId
+  });
+  saveData(); renderGrid(); closeAddPopup();
+});
+document.getElementById("scCancel").addEventListener("click", closeAddPopup);
+
+// create folder
+document.getElementById("folCreate").addEventListener("click", () => {
+  const name = document.getElementById("folName").value.trim();
+  if (!name) return alert("Mappenavn er påkrevd.");
+  folders.push({ id: uid(), name, fill: document.getElementById("folFill").value, bg: document.getElementById("folBg").value });
+  saveData(); renderGrid(); populateFolderDropdowns(); closeAddPopup();
+});
+document.getElementById("folCancel").addEventListener("click", closeAddPopup);
+
+// ═══════════════════════════════════════════════════════
+// FOLDER DROPDOWNS
+// ═══════════════════════════════════════════════════════
+function populateFolderDropdowns() {
+  const opts = `<option value="">Ingen mappe</option>` +
+    folders.map(f => `<option value="${f.id}">${f.name}</option>`).join("");
+  document.getElementById("scFolder").innerHTML = opts;
+  document.getElementById("emFolder").innerHTML = opts;
+  // reorder scope
+  const scope = document.getElementById("reorderScope");
+  scope.innerHTML = `<option value="global">Global liste</option>` +
+    folders.map(f => `<option value="${f.id}">${f.name}</option>`).join("");
+}
+
+// ═══════════════════════════════════════════════════════
+// EDIT MODAL
+// ═══════════════════════════════════════════════════════
+let editingId   = null;
+let editingType = "shortcut"; // "shortcut" | "folder"
+
+function openEditModal(id, inFolder = false, isFolder = false) {
+  editingId   = id;
+  editingType = isFolder ? "folder" : "shortcut";
+  populateFolderDropdowns();
+
+  const urlField      = document.getElementById("emUrl");
+  const folderSelect  = document.getElementById("emFolder");
+  const iconField     = document.getElementById("emIcon");
+  const folFields     = document.getElementById("emFolderFields");
+  const moveOutBtn    = document.getElementById("emMoveOut");
+
+  if (isFolder) {
+    const folder = folders.find(f => f.id === id);
+    document.getElementById("editModalTitle").textContent = "Rediger mappe";
+    document.getElementById("emName").value   = folder.name;
+    iconField.value = "";
+    iconField.style.display = "none";
+    urlField.style.display  = "none";
+    folderSelect.style.display = "none";
+    folFields.style.display = "block";
+    document.getElementById("emFolFill").value = folder.fill || "#f5a623";
+    document.getElementById("emFolBg").value   = folder.bg || "#1d2027";
+    moveOutBtn.style.display = "none";
+  } else {
+    const sc = shortcuts.find(s => s.id === id);
+    document.getElementById("editModalTitle").textContent = "Rediger snarvei";
+    document.getElementById("emName").value   = sc.name;
+    iconField.value = sc.icon || "";
+    iconField.style.display = "";
+    document.getElementById("emFill").value   = sc.iconFill || "#ffffff";
+    document.getElementById("emBg").value     = sc.iconBg   || "#1d2027";
+    urlField.value = sc.url || "";
+    urlField.style.display  = "";
+    folderSelect.style.display = "";
+    folderSelect.value = sc.folderId || "";
+    folFields.style.display = "none";
+    moveOutBtn.style.display = sc.folderId ? "" : "none";
+  }
+
+  document.getElementById("editModal").classList.add("open");
+}
+
+document.getElementById("emCancel").addEventListener("click", () => {
+  document.getElementById("editModal").classList.remove("open");
+});
+document.getElementById("emSave").addEventListener("click", () => {
+  if (editingType === "folder") {
+    const folder = folders.find(f => f.id === editingId);
+    folder.name = document.getElementById("emName").value.trim() || folder.name;
+    folder.fill = document.getElementById("emFolFill").value;
+    folder.bg   = document.getElementById("emFolBg").value;
+  } else {
+    const sc = shortcuts.find(s => s.id === editingId);
+    sc.name       = document.getElementById("emName").value.trim() || sc.name;
+    sc.icon       = document.getElementById("emIcon").value.trim() || sc.icon;
+    sc.iconFill   = document.getElementById("emFill").value;
+    sc.iconBg     = document.getElementById("emBg").value;
+    sc.url        = document.getElementById("emUrl").value.trim() || sc.url;
+    const newFolder = document.getElementById("emFolder").value || null;
+    if (newFolder && newFolder !== sc.folderId) {
+      const count = shortcuts.filter(s => s.folderId === newFolder).length;
+      if (count >= 10) return alert("Mappen er full (maks 10).");
+    }
+    sc.folderId = newFolder;
+  }
+  saveData();
+  renderGrid();
+  if (activeFolderId) renderFolderOverlay(activeFolderId);
+  document.getElementById("editModal").classList.remove("open");
+});
+document.getElementById("emDelete").addEventListener("click", () => {
+  if (!confirm("Slett denne snarveien?")) return;
+  if (editingType === "folder") {
+    shortcuts.forEach(s => { if (s.folderId === editingId) s.folderId = null; });
+    folders = folders.filter(f => f.id !== editingId);
+  } else {
+    shortcuts = shortcuts.filter(s => s.id !== editingId);
+  }
+  saveData(); renderGrid(); populateFolderDropdowns();
+  document.getElementById("editModal").classList.remove("open");
+});
+document.getElementById("emMoveOut").addEventListener("click", () => {
+  const sc = shortcuts.find(s => s.id === editingId);
+  if (sc) { sc.folderId = null; saveData(); renderGrid(); }
+  document.getElementById("editModal").classList.remove("open");
+  if (activeFolderId) renderFolderOverlay(activeFolderId);
+});
+
+// ═══════════════════════════════════════════════════════
+// REORDER PANEL
+// ═══════════════════════════════════════════════════════
+let dragSrcIdx = null;
+
+function renderReorderList() {
+  const scope = document.getElementById("reorderScope").value;
+  const list  = scope === "global"
+    ? shortcuts.filter(s => !s.folderId)
+    : shortcuts.filter(s => s.folderId === scope);
+
+  const container = document.getElementById("reorderList");
+  container.innerHTML = "";
+
+  list.forEach((sc, idx) => {
+    const item = document.createElement("div");
+    item.className = "reorder-item";
+    item.draggable = true;
+    item.dataset.id = sc.id;
+
+    const iconEl = document.createElement("div");
+    iconEl.className = "ri-icon";
+    iconEl.textContent = typeof sc.icon === "string" && sc.icon.trimStart().startsWith("<") ? "🔗" : (sc.icon || "🔗");
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "ri-name";
+    nameEl.textContent = sc.name;
+
+    const arrows = document.createElement("div");
+    arrows.className = "ri-arrows";
+    const up = document.createElement("button");
+    up.textContent = "▲";
+    up.disabled = idx === 0;
+    up.addEventListener("click", () => moveItem(sc.id, -1, scope));
+    const dn = document.createElement("button");
+    dn.textContent = "▼";
+    dn.disabled = idx === list.length - 1;
+    dn.addEventListener("click", () => moveItem(sc.id, 1, scope));
+    arrows.appendChild(up);
+    arrows.appendChild(dn);
+
+    item.appendChild(iconEl);
+    item.appendChild(nameEl);
+    item.appendChild(arrows);
+    container.appendChild(item);
+
+    // drag events
+    item.addEventListener("dragstart", e => {
+      dragSrcIdx = idx;
+      item.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    item.addEventListener("dragend", () => item.classList.remove("dragging"));
+    item.addEventListener("dragover", e => { e.preventDefault(); item.classList.add("drag-over"); });
+    item.addEventListener("dragleave", () => item.classList.remove("drag-over"));
+    item.addEventListener("drop", e => {
+      e.preventDefault();
+      item.classList.remove("drag-over");
+      if (dragSrcIdx === null || dragSrcIdx === idx) return;
+      swapInScope(scope, dragSrcIdx, idx);
+      dragSrcIdx = null;
+      renderReorderList();
+    });
+  });
+}
+
+function moveItem(id, dir, scope) {
+  const arr = scope === "global"
+    ? shortcuts.filter(s => !s.folderId)
+    : shortcuts.filter(s => s.folderId === scope);
+  const idx = arr.findIndex(s => s.id === id);
+  const nidx = idx + dir;
+  if (nidx < 0 || nidx >= arr.length) return;
+  // swap in global shortcuts array
+  const ai = shortcuts.indexOf(arr[idx]);
+  const bi = shortcuts.indexOf(arr[nidx]);
+  [shortcuts[ai], shortcuts[bi]] = [shortcuts[bi], shortcuts[ai]];
+  renderReorderList();
+}
+
+function swapInScope(scope, fromIdx, toIdx) {
+  const arr = scope === "global"
+    ? shortcuts.filter(s => !s.folderId)
+    : shortcuts.filter(s => s.folderId === scope);
+  const ai = shortcuts.indexOf(arr[fromIdx]);
+  const bi = shortcuts.indexOf(arr[toIdx]);
+  [shortcuts[ai], shortcuts[bi]] = [shortcuts[bi], shortcuts[ai]];
+}
+
+document.getElementById("reorderScope").addEventListener("change", renderReorderList);
+document.getElementById("reorderSave").addEventListener("click", () => {
+  saveData(); renderGrid();
+  if (activeFolderId) renderFolderOverlay(activeFolderId);
+  document.getElementById("reorderPanel").classList.remove("open");
+});
+document.getElementById("reorderClose").addEventListener("click", () => {
+  document.getElementById("reorderPanel").classList.remove("open");
+});
+
+// Download links.js
+document.getElementById("downloadLinks").addEventListener("click", () => {
+  const lines = shortcuts.map(sc => {
+    return `  { id: "${sc.id}", name: ${JSON.stringify(sc.name)}, icon: ${JSON.stringify(sc.icon)}, iconFill: "${sc.iconFill}", iconBg: "${sc.iconBg}", iconPadding: ${sc.iconPadding}, url: ${JSON.stringify(sc.url)}, folderId: ${sc.folderId ? `"${sc.folderId}"` : "null"} }`;
+  });
+  const folLines = folders.map(f => `  { id: "${f.id}", name: ${JSON.stringify(f.name)}, fill: "${f.fill}", bg: "${f.bg}" }`);
+  const content = `// Sikkerhetskopi generert ${new Date().toLocaleString("no-NO")}\nconst LINKS = [\n${lines.join(",\n")}\n];\nconst FOLDERS = [\n${folLines.join(",\n")}\n];\n`;
+  const a = document.createElement("a");
+  a.href = "data:text/javascript;charset=utf-8," + encodeURIComponent(content);
+  a.download = "links.js";
+  a.click();
+});
+
+// ═══════════════════════════════════════════════════════
+// FAB + PANEL LOGIC
+// ═══════════════════════════════════════════════════════
+const settingsBtn   = document.getElementById("settingsBtn");
+const editFabBtn    = document.getElementById("editBtn");
+const reorderFabBtn = document.getElementById("reorderBtn");
+const settingsPanel = document.getElementById("settingsPanel");
+const editPanel     = document.getElementById("editPanel");
+const reorderPanel  = document.getElementById("reorderPanel");
+
+function closeAllPanels() {
+  settingsPanel.classList.remove("open");
+  editPanel.classList.remove("open");
+  settingsBtn.classList.remove("active");
+  editFabBtn.classList.remove("active");
+  reorderFabBtn.classList.remove("active");
+}
+
+settingsBtn.addEventListener("click", () => {
+  const wasOpen = settingsPanel.classList.contains("open");
+  closeAllPanels();
+  if (!wasOpen) { settingsPanel.classList.add("open"); settingsBtn.classList.add("active"); }
+});
+
+editFabBtn.addEventListener("click", () => {
+  editMode = !editMode;
+  document.body.classList.toggle("edit-mode", editMode);
+  editFabBtn.classList.toggle("active", editMode);
+  if (editMode) {
+    closeAllPanels();
+    editFabBtn.classList.add("active");
+    editPanel.classList.add("open");
+    document.getElementById("clockWrap").classList.add("edit-highlight");
+  } else {
+    editPanel.classList.remove("open");
+    document.getElementById("clockWrap").classList.remove("edit-highlight");
+  }
+});
+
+reorderFabBtn.addEventListener("click", () => {
+  const wasOpen = reorderPanel.classList.contains("open");
+  if (wasOpen) { reorderPanel.classList.remove("open"); reorderFabBtn.classList.remove("active"); }
+  else { populateFolderDropdowns(); renderReorderList(); reorderPanel.classList.add("open"); reorderFabBtn.classList.add("active"); }
+});
+
+document.addEventListener("click", e => {
+  const inSide = settingsPanel.contains(e.target) || editPanel.contains(e.target);
+  const inFab  = settingsBtn.contains(e.target) || editFabBtn.contains(e.target) || reorderFabBtn.contains(e.target);
+  const inReorder = reorderPanel.contains(e.target);
+  if (!inSide && !inFab && !inReorder) {
+    settingsPanel.classList.remove("open");
+    settingsBtn.classList.remove("active");
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+  if (e.key === "Escape") {
+    document.getElementById("folderOverlay").classList.remove("open");
+    document.getElementById("addPopup").classList.remove("open");
+    document.getElementById("editModal").classList.remove("open");
+    activeFolderId = null;
+    return;
+  }
+  const keys = ["1","2","3","4","5","6","7","8","9","0"];
+  const ki   = keys.indexOf(e.key);
+  if (ki === -1) return;
+
+  if (activeFolderId) {
+    // Navigate within folder
+    const items = shortcuts.filter(s => s.folderId === activeFolderId);
+    if (items[ki]) navigate(items[ki].url);
+  } else {
+    const global = shortcuts.filter(s => !s.folderId);
+    if (global[ki]) navigate(global[ki].url);
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clock-time").textContent =
+    now.toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("clock-date").textContent =
+    now.toLocaleDateString("no-NO", { weekday: "long", day: "numeric", month: "long" });
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ═══════════════════════════════════════════════════════
+// PASTE BAR
+// ═══════════════════════════════════════════════════════
+const pasteInput = document.getElementById("pasteInput");
+const copyBtn    = document.getElementById("copyBtn");
+const clearBtn   = document.getElementById("clearBtn");
+function updatePasteBtns() {
+  const empty = pasteInput.value.trim() === "";
+  copyBtn.disabled = empty;
+  clearBtn.disabled = empty;
+}
+pasteInput.addEventListener("paste", e => {
+  e.preventDefault();
+  const raw = (e.clipboardData || window.clipboardData).getData("text");
+  pasteInput.value = raw.replace(/\s+/g, "");
+  updatePasteBtns();
+});
+pasteInput.addEventListener("input", updatePasteBtns);
+copyBtn.addEventListener("click", () => {
+  if (!pasteInput.value.trim()) return;
+  navigator.clipboard.writeText(pasteInput.value).catch(() => { pasteInput.select(); document.execCommand("copy"); });
+  copyBtn.textContent = "✓";
+  setTimeout(() => { copyBtn.textContent = "⎘"; }, 1200);
+});
+clearBtn.addEventListener("click", () => { pasteInput.value = ""; updatePasteBtns(); pasteInput.focus(); });
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS PANEL WIRING
+// ═══════════════════════════════════════════════════════
+document.getElementById("bgInput").value    = cfg.bgUrl;
+document.getElementById("bgDarken").value   = cfg.bgDarken;
+document.getElementById("bgBlur").value     = cfg.bgBlur;
+document.getElementById("bgGlow").checked   = cfg.bgGlow;
+document.getElementById("bgDarkenVal").textContent = cfg.bgDarken + "%";
+document.getElementById("bgBlurVal").textContent   = cfg.bgBlur + "px";
+
+document.getElementById("bgSave").addEventListener("click", () => {
+  cfg.bgUrl = document.getElementById("bgInput").value.trim(); saveCfg(); applyAll();
+});
+document.getElementById("bgClear").addEventListener("click", () => {
+  cfg.bgUrl = ""; document.getElementById("bgInput").value = ""; saveCfg(); applyAll();
+});
+document.getElementById("bgDarken").addEventListener("input", function() {
+  cfg.bgDarken = +this.value; document.getElementById("bgDarkenVal").textContent = this.value+"%"; saveCfg(); applyAll();
+});
+document.getElementById("bgBlur").addEventListener("input", function() {
+  cfg.bgBlur = +this.value; document.getElementById("bgBlurVal").textContent = this.value+"px"; saveCfg(); applyAll();
+});
+document.getElementById("bgGlow").addEventListener("change", function() {
+  cfg.bgGlow = this.checked; saveCfg(); applyAll();
+});
+
+// ═══════════════════════════════════════════════════════
+// EDIT PANEL WIRING
+// ═══════════════════════════════════════════════════════
+document.getElementById("timeSize").value  = cfg.timeSize;
+document.getElementById("timeColor").value = cfg.timeColor;
+document.getElementById("dateSize").value  = cfg.dateSize;
+document.getElementById("dateColor").value = cfg.dateColor;
+document.getElementById("timeSizeVal").textContent = cfg.timeSize + "px";
+document.getElementById("dateSizeVal").textContent = cfg.dateSize + "px";
+
+document.getElementById("timeSize").addEventListener("input", function() {
+  cfg.timeSize = +this.value; document.getElementById("timeSizeVal").textContent = this.value+"px"; saveCfg(); applyAll();
+});
+document.getElementById("timeColor").addEventListener("input", function() {
+  cfg.timeColor = this.value; saveCfg(); applyAll();
+});
+document.getElementById("dateSize").addEventListener("input", function() {
+  cfg.dateSize = +this.value; document.getElementById("dateSizeVal").textContent = this.value+"px"; saveCfg(); applyAll();
+});
+document.getElementById("dateColor").addEventListener("input", function() {
+  cfg.dateColor = this.value; saveCfg(); applyAll();
+});
+document.getElementById("layoutGrid").addEventListener("click", () => {
+  cfg.layout = "grid"; saveCfg(); applyAll();
+});
+document.getElementById("layoutList").addEventListener("click", () => {
+  cfg.layout = "list"; saveCfg(); applyAll();
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+populateFolderDropdowns();
+renderGrid();
+applyAll();
+</script>
+</body>
+</html>
