@@ -3,15 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hjem</title>
+<title>Hjem - Snarveier</title>
 <script src="links.js"></script>
 <style>
 :root {
   --bg: #15171c;
-  --panel: #1d2027;
-  --panel-hover: #262a33;
+  /* --panel: #1d2027; */
+  --panel: #1d202761;
+  /* --panel-hover: #262a33; */
+  --panel-hover: #4a4e57cc;
   --border: #2c303a;
-  --text: #e8e8ec;
+  --border-hover: #56585e;
+  /* --text: #e8e8ec; */
+  --text: #cacaca;
+  /* --text-hover: #e8e8ec; */
+  --text-hover: #ffffff;
   --text-dim: #8a8d96;
   --accent: #7dd3a8;
   --accent-dim: #45594d;
@@ -69,9 +75,10 @@ body {
   color: var(--text); cursor: pointer; position: relative;
   transition: transform .15s ease, background .15s ease, border-color .15s ease;
   user-select: none;
+  justify-content: center;
 }
 #grid.list-layout .card { flex-direction: row; padding: 12px 16px; border-radius: 12px; gap: 14px; }
-.card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; }
+.card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; border-color: var(--border-hover); color: var(--text-hover); }
 #grid.list-layout .card:hover { transform: translateX(3px); }
 .card:active { transform: scale(.97); }
 
@@ -81,7 +88,13 @@ body {
   display: flex; align-items: center; justify-content: center; font-size: 20px;
 }
 .card .icon svg { width: 22px; height: 22px; }
-.card .label { font-size: 13px; text-align: center; line-height: 1.25; }
+.card .label { font-size: 13px;
+    text-align: center;
+    line-height: 1.25;
+    overflow: hidden;
+    width: 95px;
+    white-space: nowrap;
+    text-overflow: ellipsis; }
 #grid.list-layout .card .label { text-align: left; font-size: 14px; }
 
 .card .key {
@@ -112,6 +125,8 @@ body.edit-mode .card .edit-overlay { display: flex; }
 .card.add-card {
   border-style: dashed; border-color: var(--border);
   background: transparent; color: var(--text-dim); font-size: 28px;
+  justify-content: center;
+  display: flex;
 }
 .card.add-card:hover { color: var(--text); border-color: var(--accent-dim); background: var(--panel); }
 
@@ -131,14 +146,14 @@ body.edit-mode .card .edit-overlay { display: flex; }
   border-radius: 20px; padding: 28px 24px;
   width: 340px; display: flex; flex-direction: column; gap: 16px;
 }
-.add-type-row { display: flex; gap: 16px; justify-content: center; }
+.add-type-row { display: flex; gap: 10px; justify-content: center; }
 .add-type-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;
   background: var(--panel); border: 2px solid var(--border);
-  border-radius: 16px; padding: 18px 10px; cursor: pointer; transition: border-color .15s;
-  color: var(--text); font-size: 13px;
+  border-radius: 16px; padding: 14px 8px; cursor: pointer; transition: border-color .15s;
+  color: var(--text); font-size: 12px; min-width: 0;
 }
-.add-type-btn .big-icon { font-size: 44px; }
+.add-type-btn .big-icon { font-size: 36px; }
 .add-type-btn:hover, .add-type-btn.selected { border-color: var(--accent); }
 
 .add-form { display: none; flex-direction: column; gap: 10px; }
@@ -257,9 +272,9 @@ body.edit-mode .card .edit-overlay { display: flex; }
 
 /* ── PASTE BAR ── */
 .paste-bar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+  position: fixed; bottom: 0; z-index: 51;
   display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-  background: #11131799; backdrop-filter: blur(10px); border-top: 1px solid var(--border);
+  background: #11131799; backdrop-filter: blur(10px); border-top: 1px solid var(--border); width: 50%; border-radius: 15px;
 }
 .paste-bar input {
   flex: 1; background: var(--panel); border: 1px solid var(--border);
@@ -280,7 +295,7 @@ body.edit-mode .card .edit-overlay { display: flex; }
 
 /* ── FAB CLUSTER ── */
 .fab-cluster {
-  position: fixed; bottom: 58px; right: 18px; z-index: 10;
+  position: fixed; bottom: 58px; right: 18px; z-index: 52; /*To make the edit tools reachable in folders too*/
   display: flex; flex-direction: row; align-items: flex-end; gap: 8px;
 }
 .fab {
@@ -398,6 +413,23 @@ body.edit-mode .card .edit-overlay { display: flex; }
         <div class="big-icon">📁</div>
         <span>Mappe</span>
       </div>
+      <div class="add-type-btn" id="typeKode">
+        <div class="big-icon">📌</div>
+        <span>Kode</span>
+      </div>
+    </div>
+
+    <!-- SnarveiKode paste form -->
+    <div class="add-form" id="kodeForm">
+      <div style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+        Lim inn <strong style="color:var(--accent)">snarvei-kode</strong> fra pluginen:
+      </div>
+      <textarea id="kodeInput" placeholder='{"url":"...","name":"...","icon":"<svg ...>"}' style="min-height:90px;"></textarea>
+      <div id="kodeError" style="font-size:11px; color:#e07070; display:none;"></div>
+      <div class="popup-btn-row">
+        <button class="btn-cancel" id="kodeCancel">Avbryt</button>
+        <button class="btn-create" id="kodeParse">➜ Fyll ut skjema</button>
+      </div>
     </div>
 
     <!-- Shortcut form -->
@@ -491,6 +523,23 @@ body.edit-mode .card .edit-overlay { display: flex; }
       <button id="reorderSave" style="flex:1;background:var(--accent-dim);border:none;border-radius:8px;padding:9px;color:var(--text);font-size:13px;cursor:pointer">Lagre</button>
     </div>
     <button id="downloadLinks" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text-dim);font-size:12px;cursor:pointer;width:100%">⬇ Last ned links.js</button>
+    <button id="importLinksBtn" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text-dim);font-size:12px;cursor:pointer;width:100%">⬆ Importer links.js</button>
+    <input type="file" id="importLinksFile" accept=".js" style="display:none">
+  </div>
+</div>
+
+<!-- IMPORT CONFIRM MODAL -->
+<div class="edit-modal" id="importModal">
+  <div class="edit-modal-box">
+    <h3>⚠ Importer links.js</h3>
+    <p style="font-size:13px;color:var(--text-dim);line-height:1.5" id="importSummary"></p>
+    <div style="background:var(--bg);border:1px solid var(--danger);border-radius:8px;padding:10px;font-size:12px;color:#e07070;line-height:1.5">
+      Dette vil overskrive alle nåværende snarveier og mapper lagret i denne nettleseren.
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button id="importCancel" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;color:var(--text-dim);font-size:13px;cursor:pointer">Avbryt</button>
+      <button id="importConfirm" style="flex:1;background:var(--danger);border:none;border-radius:8px;padding:9px;color:#fff;font-size:13px;cursor:pointer;font-weight:600">Ja, overskrive</button>
+    </div>
   </div>
 </div>
 
@@ -789,6 +838,10 @@ function openAddPopup() {
   document.getElementById("folFill").value = "#f5a623";
   document.getElementById("folBg").value = "#1d2027";
   updateFolPreview();
+  document.getElementById("kodeInput").value = "";
+  document.getElementById("kodeError").style.display = "none";
+  document.getElementById("kodeForm").classList.remove("visible");
+  document.getElementById("typeKode").classList.remove("selected");
   populateFolderDropdowns();
   document.getElementById("addPopup").classList.add("open");
 }
@@ -801,14 +854,30 @@ function closeAddPopup() { document.getElementById("addPopup").classList.remove(
 document.getElementById("typeShortcut").addEventListener("click", () => {
   document.getElementById("typeShortcut").classList.add("selected");
   document.getElementById("typeFolder").classList.remove("selected");
+  document.getElementById("typeKode").classList.remove("selected");
   document.getElementById("shortcutForm").classList.add("visible");
   document.getElementById("folderForm").classList.remove("visible");
+  document.getElementById("kodeForm").classList.remove("visible");
 });
 document.getElementById("typeFolder").addEventListener("click", () => {
   document.getElementById("typeFolder").classList.add("selected");
   document.getElementById("typeShortcut").classList.remove("selected");
+  document.getElementById("typeKode").classList.remove("selected");
   document.getElementById("folderForm").classList.add("visible");
   document.getElementById("shortcutForm").classList.remove("visible");
+  document.getElementById("kodeForm").classList.remove("visible");
+});
+
+document.getElementById("typeKode").addEventListener("click", () => {
+  document.getElementById("typeKode").classList.add("selected");
+  document.getElementById("typeShortcut").classList.remove("selected");
+  document.getElementById("typeFolder").classList.remove("selected");
+  document.getElementById("kodeForm").classList.add("visible");
+  document.getElementById("shortcutForm").classList.remove("visible");
+  document.getElementById("folderForm").classList.remove("visible");
+  document.getElementById("kodeInput").value = "";
+  document.getElementById("kodeError").style.display = "none";
+  document.getElementById("kodeInput").focus();
 });
 
 // shortcut preview
@@ -877,6 +946,84 @@ document.getElementById("folCreate").addEventListener("click", () => {
   saveData(); renderGrid(); populateFolderDropdowns(); closeAddPopup();
 });
 document.getElementById("folCancel").addEventListener("click", closeAddPopup);
+
+// ═══════════════════════════════════════════════════════
+// SNARVEI-KODE PARSER
+// ═══════════════════════════════════════════════════════
+// Fallback emoji pool hvis ingen SVG-logo finnes
+const FALLBACK_ICONS = ["🌐","🔗","📰","🛒","🎮","🎵","📺","✉️","💼","📊","🏠","🔍","☁️","🛠","📱"];
+
+document.getElementById("kodeCancel").addEventListener("click", closeAddPopup);
+
+document.getElementById("kodeParse").addEventListener("click", () => {
+  const raw = document.getElementById("kodeInput").value.trim();
+  const errEl = document.getElementById("kodeError");
+  errEl.style.display = "none";
+
+  if (!raw) { errEl.textContent = "Lim inn en snarvei-kode først."; errEl.style.display = ""; return; }
+
+  // Støtter enkelt objekt ELLER array av objekter
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch(e) { errEl.textContent = "Ugyldig JSON: " + e.message; errEl.style.display = ""; return; }
+
+  // Hvis array: ta første element (resten kan importeres med "importer alle")
+  const item = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (!item || typeof item !== "object") {
+    errEl.textContent = "Fant ingen gyldig snarvei i koden."; errEl.style.display = ""; return;
+  }
+
+  const { url, name, icon } = item;
+  if (!url) { errEl.textContent = "Koden mangler 'url'-felt."; errEl.style.display = ""; return; }
+
+  // Velg ikon: bruk SVG hvis tilgjengelig, ellers tilfeldig fallback emoji
+  const chosenIcon = (icon && icon.trim().startsWith("<")) ? icon.trim()
+    : FALLBACK_ICONS[Math.floor(Math.random() * FALLBACK_ICONS.length)];
+
+  // Fyll ut snarvei-skjema
+  document.getElementById("scName").value    = name || "";
+  document.getElementById("scIcon").value    = chosenIcon;
+  document.getElementById("scUrl").value     = url;
+  document.getElementById("scFill").value    = "#ffffff";
+  document.getElementById("scBg").value      = "#1d2027";
+  document.getElementById("scPadding").value = 4;
+  document.getElementById("scPaddingVal").textContent = "4px";
+  updateScPreview();
+  populateFolderDropdowns();
+
+  // Bytt til snarvei-visning
+  document.getElementById("kodeForm").classList.remove("visible");
+  document.getElementById("typeKode").classList.remove("selected");
+  document.getElementById("typeShortcut").classList.add("selected");
+  document.getElementById("shortcutForm").classList.add("visible");
+
+  // Scroll til toppen av skjemaet
+  document.getElementById("scName").focus();
+
+  // Håndter array: tilby bulk-import om det finnes flere
+  if (Array.isArray(parsed) && parsed.length > 1) {
+    const remaining = parsed.length - 1;
+    setTimeout(() => {
+      if (confirm(`Koden inneholder ${parsed.length} snarveier. Vil du importere alle på én gang?\n(Avbryt for å kun legge til denne ene.)`)) {
+        let added = 0;
+        parsed.forEach(entry => {
+          if (!entry.url) return;
+          const ic = (entry.icon && entry.icon.trim().startsWith("<")) ? entry.icon.trim()
+            : FALLBACK_ICONS[Math.floor(Math.random() * FALLBACK_ICONS.length)];
+          shortcuts.push({
+            id: uid(), name: entry.name || "Snarvei", icon: ic,
+            iconFill: "#ffffff", iconBg: "#1d2027", iconPadding: 4,
+            url: entry.url, folderId: null
+          });
+          added++;
+        });
+        saveData(); renderGrid(); closeAddPopup();
+        // Liten bekreftelse
+        setTimeout(() => alert(`✓ ${added} snarveier ble lagt til!`), 150);
+      }
+    }, 100);
+  }
+});
 
 // ═══════════════════════════════════════════════════════
 // FOLDER DROPDOWNS
@@ -1096,6 +1243,81 @@ document.getElementById("downloadLinks").addEventListener("click", () => {
   a.href = "data:text/javascript;charset=utf-8," + encodeURIComponent(content);
   a.download = "links.js";
   a.click();
+});
+
+// ═══════════════════════════════════════════════════════
+// IMPORT links.js
+// ═══════════════════════════════════════════════════════
+let pendingImport = null; // { shortcuts, folders }
+
+document.getElementById("importLinksBtn").addEventListener("click", () => {
+  document.getElementById("importLinksFile").click();
+});
+
+document.getElementById("importLinksFile").addEventListener("change", function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      // Execute the JS file in a sandboxed scope to extract LINKS and FOLDERS
+      const code = e.target.result;
+      const fn = new Function(code + "\nreturn { LINKS: typeof LINKS !== 'undefined' ? LINKS : [], FOLDERS: typeof FOLDERS !== 'undefined' ? FOLDERS : [] };");
+      const result = fn();
+
+      if (!Array.isArray(result.LINKS)) throw new Error("Fant ingen LINKS-array");
+
+      // Map old LINKS format (from links.js without ids) to full format
+      const importedShortcuts = result.LINKS.map(l => ({
+        id:          l.id          || uid(),
+        name:        l.name        || l.label || "Ukjent",
+        icon:        l.icon        || "🔗",
+        iconFill:    l.iconFill    || "#ffffff",
+        iconBg:      l.iconBg      || "#1d2027",
+        iconPadding: l.iconPadding ?? 4,
+        url:         l.url         || "#",
+        folderId:    l.folderId    || null,
+      }));
+      const importedFolders = (result.FOLDERS || []).map(f => ({
+        id:   f.id   || uid(),
+        name: f.name || "Mappe",
+        fill: f.fill || "#f5a623",
+        bg:   f.bg   || "#1d2027",
+      }));
+
+      pendingImport = { shortcuts: importedShortcuts, folders: importedFolders };
+
+      document.getElementById("importSummary").textContent =
+        `Filen inneholder ${importedShortcuts.length} snarvei${importedShortcuts.length !== 1 ? "er" : ""} og ${importedFolders.length} mappe${importedFolders.length !== 1 ? "r" : ""}.`;
+
+      document.getElementById("importModal").classList.add("open");
+    } catch(err) {
+      alert("Kunne ikke lese filen: " + err.message);
+    }
+    // Reset file input so same file can be re-imported
+    this.value = "";
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("importCancel").addEventListener("click", () => {
+  document.getElementById("importModal").classList.remove("open");
+  pendingImport = null;
+});
+
+document.getElementById("importConfirm").addEventListener("click", () => {
+  if (!pendingImport) return;
+  shortcuts = pendingImport.shortcuts;
+  folders   = pendingImport.folders;
+  saveData();
+  renderGrid();
+  populateFolderDropdowns();
+  document.getElementById("importModal").classList.remove("open");
+  pendingImport = null;
+  // Show brief confirmation
+  const btn = document.getElementById("importLinksBtn");
+  btn.textContent = "✓ Importert!";
+  setTimeout(() => { btn.textContent = "⬆ Importer links.js"; }, 2000);
 });
 
 // ═══════════════════════════════════════════════════════
