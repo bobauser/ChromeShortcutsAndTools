@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- background -->
+  <path fill="#D9902F" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
+  <!-- foreground -->
+  <path fill="#FFD066" d="M7 10h14a1.6 1.6 0 0 1 1.53 2.07l-1.96 6.5A2 2 0 0 1 18.65 20H4a1.6 1.6 0 0 1-1.53-2.07l1.96-6.02A2.7 2.7 0 0 1 7 10z"/>
+</svg>

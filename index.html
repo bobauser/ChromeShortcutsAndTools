@@ -11,9 +11,11 @@
   /* --panel: #1d2027; */
   --panel: #1d202761;
   /* --panel-hover: #262a33; */
-  --panel-hover: #4a4e57cc;
+  /* --panel-hover: #4a4e57cc; */
+  --panel-hover: #a58807cc;
   --border: #2c303a;
-  --border-hover: #56585e;
+  /* --border-hover: #56585e; */
+  --border-hover: #eac107cc;
   /* --text: #e8e8ec; */
   --text: #cacaca;
   /* --text-hover: #e8e8ec; */
@@ -78,7 +80,7 @@ body {
   justify-content: center;
 }
 #grid.list-layout .card { flex-direction: row; padding: 12px 16px; border-radius: 12px; gap: 14px; }
-.card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; border-color: var(--border-hover); color: var(--text-hover); }
+.card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; border-color: var(--border-hover); color: var(--text-hover); filter: brightness(1.2); transform: skew(2deg, 2deg);}
 #grid.list-layout .card:hover { transform: translateX(3px); }
 .card:active { transform: scale(.97); }
 
@@ -292,6 +294,7 @@ body.edit-mode .card .edit-overlay { display: flex; }
 .icon-btn:hover { background: var(--panel-hover); color: var(--text); }
 .icon-btn:disabled { opacity: .3; cursor: default; pointer-events: none; }
 .icon-btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+/* .img-icon {filter: invert(1)} */
 
 /* ── FAB CLUSTER ── */
 .fab-cluster {
@@ -359,15 +362,15 @@ body.edit-mode .card .edit-overlay { display: flex; }
 <!-- Paste bar -->
 <div class="paste-bar">
   <input type="text" id="pasteInput" placeholder="Ctrl+V — SVG eller tekst, whitespace fjernes automatisk">
-  <button class="icon-btn" id="copyBtn" title="Kopier" disabled>⎘</button>
-  <button class="icon-btn danger" id="clearBtn" title="Tøm" disabled>🗑</button>
+  <button class="icon-btn" id="copyBtn" title="Kopier" disabled><img class="img-icon" src="icons/copy.svg" alt="" width="20" height="20"></button>
+  <button class="icon-btn danger" id="clearBtn" title="Tøm" disabled><img class="img-icon" src="icons/trash.svg" alt="" width="20" height="20"></button>
 </div>
 
 <!-- FABs -->
 <div class="fab-cluster">
-  <div class="fab" id="reorderBtn" title="Sorter">⇅</div>
-  <div class="fab" id="editBtn" title="Rediger">✏️</div>
-  <div class="fab" id="settingsBtn" title="Innstillinger">⚙</div>
+  <div class="fab" id="reorderBtn" title="Sorter"><img class="img-icon" style="filter: invert(1)" src="icons/arrow-up-down.svg" alt="" width="20" height="20"></div>
+  <div class="fab" id="editBtn" title="Rediger"><img class="img-icon" style="filter: invert(1)" src="icons/pencil.svg" alt="" width="20" height="20"></div>
+  <div class="fab" id="settingsBtn" title="Innstillinger"><img class="img-icon" style="filter: invert(1)" src="icons/gear.svg" alt="" width="20" height="20"></div>
 </div>
 
 <!-- Settings panel -->
@@ -406,11 +409,11 @@ body.edit-mode .card .edit-overlay { display: flex; }
   <div class="add-popup-box">
     <div class="add-type-row">
       <div class="add-type-btn" id="typeShortcut">
-        <div class="big-icon">📄</div>
+        <div class="big-icon"><img class="img-icon" src="icons/file.svg" alt="" width="40" height="40"></div>
         <span>Snarvei</span>
       </div>
       <div class="add-type-btn" id="typeFolder">
-        <div class="big-icon">📁</div>
+        <div class="big-icon"><img class="img-icon" src="icons/folder-open.svg" alt="" width="40" height="40"></div>
         <span>Mappe</span>
       </div>
       <div class="add-type-btn" id="typeKode">
@@ -548,8 +551,12 @@ body.edit-mode .card .edit-overlay { display: flex; }
 // FOLDER SVG (farge settes via fill-attributt)
 // ═══════════════════════════════════════════════════════
 function folderSVG(fill = "#f5a623", size = 34) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
-    <path fill="${fill}" d="M10 4H2v16h20V6H12l-2-2z"/>
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color: ${fill}">
+    <!-- back: your color, with a dark layer on top -->
+    <path fill="currentColor" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
+    <path fill="#000" fill-opacity="0.3" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
+    <!-- front: your color -->
+    <path fill="currentColor" d="M7 10h14a1.6 1.6 0 0 1 1.53 2.07l-1.96 6.5A2 2 0 0 1 18.65 20H4a1.6 1.6 0 0 1-1.53-2.07l1.96-6.02A2.7 2.7 0 0 1 7 10z"/>
   </svg>`;
 }
 
@@ -1435,8 +1442,9 @@ pasteInput.addEventListener("input", updatePasteBtns);
 copyBtn.addEventListener("click", () => {
   if (!pasteInput.value.trim()) return;
   navigator.clipboard.writeText(pasteInput.value).catch(() => { pasteInput.select(); document.execCommand("copy"); });
+  const lastElem = copyBtn.content
   copyBtn.textContent = "✓";
-  setTimeout(() => { copyBtn.textContent = "⎘"; }, 1200);
+  setTimeout(() => { copyBtn.content = lastElem; }, 1200);
 });
 clearBtn.addEventListener("click", () => { pasteInput.value = ""; updatePasteBtns(); pasteInput.focus(); });
 

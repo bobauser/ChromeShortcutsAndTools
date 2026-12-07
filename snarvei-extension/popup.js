@@ -2,15 +2,39 @@
 
 const STORAGE_KEY = "snarvei_boxes";
 
-// ── Laste inn og vise lagrede boxes ──────────────────────────
+// ── Storage: prøv sync, fall tilbake til local ────────────────
 function getBoxes(cb) {
-  chrome.storage.local.get([STORAGE_KEY], result => {
-    cb(result[STORAGE_KEY] || []);
+  chrome.storage.sync.get([STORAGE_KEY], result => {
+    if (chrome.runtime.lastError) {
+      chrome.storage.local.get([STORAGE_KEY], r => cb(r[STORAGE_KEY] || []));
+    } else {
+      cb(result[STORAGE_KEY] || []);
+    }
   });
 }
 
 function saveBoxes(boxes, cb) {
-  chrome.storage.local.set({ [STORAGE_KEY]: boxes }, cb);
+  chrome.storage.sync.set({ [STORAGE_KEY]: boxes }, () => {
+    if (chrome.runtime.lastError) {
+      // Sync-kvote nådd (8KB per key) — fall tilbake til local
+      chrome.storage.local.set({ [STORAGE_KEY]: boxes }, cb);
+    } else {
+      if (cb) cb();
+    }
+  });
+}
+
+// ── Toast øverst i popup ──────────────────────────────────────
+function showToast(msg, duration = 2500) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.style.display = "block";
+  toast.classList.remove("hiding");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => {
+    toast.classList.add("hiding");
+    setTimeout(() => { toast.style.display = "none"; toast.classList.remove("hiding"); }, 400);
+  }, duration);
 }
 
 function setStatus(msg, color = "#7dd3a8") {
@@ -18,6 +42,10 @@ function setStatus(msg, color = "#7dd3a8") {
   el.style.color = color;
   el.textContent = msg;
   if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2500);
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
 function renderBoxes(boxes) {
@@ -43,7 +71,7 @@ function renderBoxes(boxes) {
     if (box.icon && box.icon.trim().startsWith("<")) {
       iconDiv.innerHTML = box.icon;
       const svg = iconDiv.querySelector("svg");
-      if (svg) { svg.style.width = "20px"; svg.style.height = "20px"; svg.style.fill = "#e8e8ec"; }
+      if (svg) { svg.style.width = "16px"; svg.style.height = "16px"; svg.style.fill = "#e8e8ec"; }
     } else {
       iconDiv.textContent = box.icon || "🔗";
     }
@@ -54,6 +82,22 @@ function renderBoxes(boxes) {
       <div class="box-name">${escHtml(box.name || "(ingen tittel)")}</div>
       <div class="box-url">${escHtml(box.url)}</div>
     `;
+
+    const actions = document.createElement("div");
+    actions.className = "box-actions";
+
+    // Kopier-knapp per element
+    const copy = document.createElement("button");
+    copy.className = "box-copy";
+    copy.title = "Kopier kode";
+    copy.textContent = "📋";
+    copy.addEventListener("click", () => {
+      const kode = JSON.stringify({ url: box.url, name: box.name, icon: box.icon }, null, 2);
+      navigator.clipboard.writeText(kode).then(() => {
+        copy.textContent = "✓";
+        setTimeout(() => { copy.textContent = "📋"; }, 1500);
+      });
+    });
 
     const del = document.createElement("button");
     del.className = "box-del";
@@ -69,22 +113,38 @@ function renderBoxes(boxes) {
       });
     });
 
+    actions.appendChild(copy);
+    actions.appendChild(del);
+
     item.appendChild(iconDiv);
     item.appendChild(info);
-    item.appendChild(del);
+    item.appendChild(actions);
     list.appendChild(item);
   });
 }
 
-function escHtml(str) {
-  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
+// ── Fang snarvei fra siden ───────────────────────────────────
+document.getElementById("captureBtn").addEventListener("click", () => {
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    if (!tabs[0]) return;
+    const tabId = tabs[0].id;
 
-// ── Lytt på meldinger fra content.js (via chrome.tabs.sendMessage) ──
-// content.js bruker window.postMessage → vi trenger en mellommann:
-// Vi injiserer en kort lytteskript som relayer til runtime
+    listenForSave(tabId);
+
+    chrome.scripting.executeScript({
+      target: { tabId },
+      files: ["content.js"]
+    }, () => {
+      if (chrome.runtime.lastError) {
+        setStatus("Feil: " + chrome.runtime.lastError.message, "#c0392b");
+      }
+      window.close();
+    });
+  });
+});
+
+// ── Mellommann: relay window.postMessage → chrome.runtime ────
 function listenForSave(tabId) {
-  // Inject en midlertidig listener som fanger __SNARVEI_SAVE__ og sender til extension
   chrome.scripting.executeScript({
     target: { tabId },
     func: () => {
@@ -97,28 +157,6 @@ function listenForSave(tabId) {
     }
   });
 }
-
-// ── Fang snarvei fra siden ───────────────────────────────────
-document.getElementById("captureBtn").addEventListener("click", () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
-    if (!tabs[0]) return;
-    const tabId = tabs[0].id;
-
-    // Lytt etter save-melding før vi injiserer content
-    listenForSave(tabId);
-
-    chrome.scripting.executeScript({
-      target: { tabId },
-      files: ["content.js"]
-    }, () => {
-      if (chrome.runtime.lastError) {
-        setStatus("Feil: " + chrome.runtime.lastError.message, "#c0392b");
-      }
-      // Popup lukkes ikke — bruker ser siden med overlay
-      window.close();
-    });
-  });
-});
 
 // ── Kopier alle som JSON-array ───────────────────────────────
 document.getElementById("copyAllBtn").addEventListener("click", () => {
@@ -140,11 +178,16 @@ document.getElementById("clearAllBtn").addEventListener("click", () => {
 });
 
 // ── Ta imot Save-meldinger fra content.js (via background) ──
+// Popup er ofte lukket, background.js håndterer lagring
+// Men hvis popup er åpen, oppdater visningen
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "SNARVEI_SAVE" && msg.payload) {
     getBoxes(boxes => {
       boxes.push(msg.payload);
-      saveBoxes(boxes, () => renderBoxes(boxes));
+      saveBoxes(boxes, () => {
+        renderBoxes(boxes);
+        showToast("✓ Snarvei lagret!");
+      });
     });
   }
 });

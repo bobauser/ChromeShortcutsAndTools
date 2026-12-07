@@ -128,15 +128,9 @@
   });
 
   overlay.querySelector("#__snarvei_save__").addEventListener("click", () => {
-    // Lagre i extension storage (chrome.storage.local)
-    // Kommuniser tilbake til popup via chrome.runtime (bruk window.postMessage siden vi er i content script)
+    // Send melding til background (via postMessage-relay) og lukk overlay umiddelbart
     window.postMessage({ type: "__SNARVEI_SAVE__", payload: { url, name: h1, icon: logoSvg } }, "*");
-    overlay.querySelector("#__snarvei_status__").textContent = "✓ Lagret i plugin!";
-    overlay.querySelector("#__snarvei_save__").textContent = "✓ Lagret";
-    setTimeout(() => {
-      overlay.querySelector("#__snarvei_status__").textContent = "";
-      overlay.querySelector("#__snarvei_save__").textContent = "💾 Lagre i plugin";
-    }, 2000);
+    closeOverlay();
   });
 
   function closeOverlay() {
