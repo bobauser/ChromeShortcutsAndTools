@@ -49,9 +49,13 @@ body {
 /* ── WRAP ── */
 .wrap {
   position: relative; z-index: 1;
-  width: 100%; max-width: 980px;
-  padding: 40px 24px 120px;
+  /* width: 100%; max-width: 980px; */
+  height: 100vh;
+  overflow-y: hidden;
+  /* padding: 40px 24px 120px; */
+  padding: 30px 20px 20px;
   display: flex; flex-direction: column; align-items: center; gap: 32px;
+  width: 100%;
 }
 
 /* ── CLOCK ── */
@@ -66,8 +70,18 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 14px;
+  /* flex: 1; */
+  overflow-y: auto;
+  min-height: 0;
+  /* Border and nice design here --> */
+  border: 2px solid #ffffff54;
+  padding: 10px;
+  border-radius: 25px;
 }
 #grid.list-layout { display: flex; flex-direction: column; gap: 8px; }
+#grid::-webkit-scrollbar {
+    display: none;
+}
 
 /* ── CARDS ── */
 .card {
@@ -78,6 +92,7 @@ body {
   transition: transform .15s ease, background .15s ease, border-color .15s ease;
   user-select: none;
   justify-content: center;
+  aspect-ratio: 1 / 1; /* makes the element square every time! */
 }
 #grid.list-layout .card { flex-direction: row; padding: 12px 16px; border-radius: 12px; gap: 14px; }
 .card:hover, .card:focus-visible { background: var(--panel-hover); border-color: var(--accent-dim); transform: translateY(-3px); outline: none; box-shadow: #000000b8 -3px 2px 17px 1px; border-color: var(--border-hover); color: var(--text-hover); filter: brightness(1.2); transform: skew(2deg, 2deg);}
@@ -277,6 +292,10 @@ body.edit-mode .card .edit-overlay { display: flex; }
   position: fixed; bottom: 0; z-index: 51;
   display: flex; align-items: center; gap: 8px; padding: 10px 16px;
   background: #11131799; backdrop-filter: blur(10px); border-top: 1px solid var(--border); width: 50%; border-radius: 15px;
+  /* Gjøre den mindre i størrelse */
+  width: min-content;
+  padding: 6px 6px;
+  margin-bottom: 8px;
 }
 .paste-bar input {
   flex: 1; background: var(--panel); border: 1px solid var(--border);
@@ -300,6 +319,17 @@ body.edit-mode .card .edit-overlay { display: flex; }
 .fab-cluster {
   position: fixed; bottom: 58px; right: 18px; z-index: 52; /*To make the edit tools reachable in folders too*/
   display: flex; flex-direction: row; align-items: flex-end; gap: 8px;
+  /* Blurry Background and added padding/margin */
+  backdrop-filter: blur(8px);
+  padding: 4px 7px; /*8px 15px;*/
+  border: 1px solid #ffffff45; /* outline:*/
+  border-radius: 25px; /*15px; */ 
+  margin: 8px;
+  /* remove the extra right/bottom, they disturb the margin */
+  bottom: 0;
+  right: 0;
+  /* Added background with transparency to further distinguish them from the background! */
+  background-color: #0000003d;
 }
 .fab {
   width: 38px; height: 38px; border-radius: 50%;
@@ -362,8 +392,8 @@ body.edit-mode .card .edit-overlay { display: flex; }
 <!-- Paste bar -->
 <div class="paste-bar">
   <input type="text" id="pasteInput" placeholder="Ctrl+V — SVG eller tekst, whitespace fjernes automatisk">
-  <button class="icon-btn" id="copyBtn" title="Kopier" disabled><img class="img-icon" src="icons/copy.svg" alt="" width="20" height="20"></button>
-  <button class="icon-btn danger" id="clearBtn" title="Tøm" disabled><img class="img-icon" src="icons/trash.svg" alt="" width="20" height="20"></button>
+  <button class="icon-btn" id="copyBtn" title="Kopier" disabled><img class="img-icon" style="filter: invert(1);" src="icons/copy.svg" alt="" width="20" height="20"></button>
+  <button class="icon-btn danger" id="clearBtn" title="Tøm" disabled><img class="img-icon" style="filter: invert(1);" src="icons/trash.svg" alt="" width="20" height="20"></button>
 </div>
 
 <!-- FABs -->
