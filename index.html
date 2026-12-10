@@ -58,6 +58,25 @@ body {
   width: 100%;
 }
 
+#folder-and-icon-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+#svg-and-preview-fields {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  align-items: center;
+}
+
+.row-underline-thick {
+  border-bottom: 3px solid #00000057;
+  padding-bottom: 15px;
+}
+
 /* ── CLOCK ── */
 .clock-wrap { text-align: center; padding: 10px 20px; border-radius: 12px; transition: background .2s, border .2s; }
 .clock-wrap.edit-highlight { background: rgba(0,0,0,.45); border: 1px solid #555; }
@@ -181,18 +200,36 @@ body.edit-mode .card .edit-overlay { display: flex; }
 }
 .add-form input:focus, .add-form select:focus, .add-form textarea:focus { outline: 1px solid var(--accent-dim); }
 .add-form textarea { resize: vertical; min-height: 70px; font-family: monospace; font-size: 11px; }
-.add-form .color-row { display: flex; gap: 8px; align-items: center; }
-.add-form .color-row label { font-size: 12px; color: var(--text-dim); flex: 1; }
-.add-form .color-row input[type=color] { width: 44px; height: 30px; padding: 2px 3px; border-radius: 6px; cursor: pointer; }
-.add-form .range-row { display: flex; align-items: center; gap: 8px; }
-.add-form .range-row label { font-size: 12px; color: var(--text-dim); flex: 1; }
-.add-form .range-row input[type=range] { flex: 2; accent-color: var(--accent); }
-.add-form .range-row span { font-size: 11px; color: var(--accent); min-width: 30px; font-family: monospace; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row input[type=color] { width: 44px; height: 30px; padding: 2px 3px; border-radius: 6px; cursor: pointer; }
+.row label { font-size: 12px; color: var(--text-dim); flex: 1; }
+.row input[type=range] { flex: 2; accent-color: var(--accent); }
+.row span { font-size: 11px; color: var(--accent); min-width: 30px; font-family: monospace; }
+.column { display: flex; flex-direction: column; gap: 8px; }
+
+.error {
+  outline: 2px solid #800a0a;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.error-text {
+  color: #800a0a;
+  font-size: 12px;
+}
+
+/* Global regel om knapper som gjøres disabled */
+button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  filter: grayscale(1) sepia(0.5); /* kuuuuul effect */
+}
 
 .icon-preview {
   width: 52px; height: 52px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;
   font-size: 22px; align-self: center; border: 1px solid var(--border);
+  aspect-ratio: 1 / 1;
 }
 .icon-preview svg { width: 26px; height: 26px; }
 
@@ -436,8 +473,18 @@ body.edit-mode .card .edit-overlay { display: flex; }
 
 <!-- ADD popup -->
 <div class="add-popup" id="addPopup">
+  
+  <!-- LOGO MENU -->
   <div class="add-popup-box">
-    <div class="add-type-row">
+    <h2>Logoer vises her</h2>
+    <div id="logo-scrollable">
+      
+    </div>
+  </div>
+
+  <!-- Rest of the popup script -->
+  <div class="add-popup-box">
+    <div class="add-type-row row-underline-thick">
       <div class="add-type-btn" id="typeShortcut">
         <div class="big-icon"><img class="img-icon" src="icons/file.svg" alt="" width="40" height="40"></div>
         <span>Snarvei</span>
@@ -467,20 +514,47 @@ body.edit-mode .card .edit-overlay { display: flex; }
 
     <!-- Shortcut form -->
     <div class="add-form" id="shortcutForm">
-      <div class="icon-preview" id="scPreview">📄</div>
+
+      <input type="text" id="scUrl" placeholder="https://..." onchange="onUrlChange(this.value)">
       <input type="text" id="scName" placeholder="Navn">
-      <textarea id="scIcon" placeholder="Emoji eller <svg ...>...</svg>"></textarea>
-      <div class="color-row">
+
+      <div id="existingLogosScrollfield" style="display: none;">
+        <span>Du har lagret en logo for URL-en før:</span>
+        <div id="logo-scroll">
+
+        </div>
+      </div>
+
+      <div id="svg-and-preview-fields">
+        <textarea id="scIcon" oninput="checkTextAreaInput(this.value)" placeholder="Emoji eller <svg ...>...</svg>"></textarea>
+        <div class="big-icon"><img class="img-icon" src="icons/arrow-right.svg" alt="" width="25" height="25" style="filter: invert(); opacity: 0.5;"></div>
+        <div class="icon-preview" id="scPreview">📄</div>
+      </div>
+
+      <div id="scNewLogoNameColumn" class="column" style="display: none;">
+        <div class="row" id="scNewLogoNameRow">
+          <label>Logo Navn</label><input type="text" maxlength="20" id="logoRefName" oninput="svgNameDetector(this.value)" placeholder="Skriv et navn..." style="width: auto;">
+        </div>
+        <span id="scNewLogoErrorMsg" class="error-text" style="display: none;">Dette navnet er allerede i bruk! Endre til et unikt navn.</span>
+      </div>
+
+      <div class="row">
         <label>Fill</label><input type="color" id="scFill" value="#ffffff">
         <label>Bakgrunn</label><input type="color" id="scBg" value="#1d2027">
       </div>
-      <div class="range-row">
+
+      <div class="row">
         <label>Padding</label>
         <input type="range" id="scPadding" min="0" max="12" value="4">
         <span id="scPaddingVal">4px</span>
       </div>
-      <input type="text" id="scUrl" placeholder="https://...">
-      <select id="scFolder"><option value="">Ingen mappe</option></select>
+
+      <div id="folder-and-icon-row"> 
+        <!-- <div class="big-icon"><img class="img-icon" src="icons/folder-open.svg" alt="" width="30" height="30"></div> -->
+         <div id="folderAdd"></div>
+        <select id="scFolder" onchange="checkFolderColor(this.value)"><option value="">Ingen mappe</option></select>
+      </div>
+
       <div class="popup-btn-row">
         <button class="btn-cancel" id="scCancel">Avbryt</button>
         <button class="btn-create" id="scCreate">Legg til</button>
@@ -577,11 +651,13 @@ body.edit-mode .card .edit-overlay { display: flex; }
 </div>
 
 <script>
+  const MAX_LOGONAME_LENGTH = 20;
+  const MAX_FOLDER_SIZE = 15;
 // ═══════════════════════════════════════════════════════
 // FOLDER SVG (farge settes via fill-attributt)
 // ═══════════════════════════════════════════════════════
-function folderSVG(fill = "#f5a623", size = 34) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color: ${fill}">
+function folderSVG(fill = "#f5a623", size = 34, customID="") {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color: ${fill}" ${customID ? `id="${customID}"` : ""}>
     <!-- back: your color, with a dark layer on top -->
     <path fill="currentColor" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
     <path fill="#000" fill-opacity="0.3" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
@@ -624,10 +700,16 @@ function loadData() {
 
 let shortcuts = loadData();
 let folders   = S.get("sp_folders", []);
+let logos   = S.get("sp_logos", {});
+
+// let logos = {
+//   "microsofty": `<svg aria-hidden="true" viewBox="0 0 25 25" fill="none" xmlns="http://www.w3.org/2000/svg" itemprop="logo" itemscope="itemscope" style=""><path d="M11.5216 0.5H0V11.9067H11.5216V0.5Z" fill="#f25022"></path><path d="M24.2418 0.5H12.7202V11.9067H24.2418V0.5Z" fill="#7fba00"></path><path d="M11.5216 13.0933H0V24.5H11.5216V13.0933Z" fill="#00a4ef"></path><path d="M24.2418 13.0933H12.7202V24.5H24.2418V13.0933Z" fill="#ffb900"></path></svg>`
+// }
 
 function saveData() {
   S.set("sp_shortcuts", shortcuts);
   S.set("sp_folders", folders);
+  S.set("sp_logos", logos);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -675,7 +757,9 @@ function applyAll() {
 // ═══════════════════════════════════════════════════════
 // RENDER ICON
 // ═══════════════════════════════════════════════════════
-function renderIcon(iconEl, icon, fill, bg, padding) {
+function renderIcon(icon, fill, bg, padding) {
+  const iconEl = document.createElement("div");
+  iconEl.className = "icon";
   iconEl.style.background = bg || "var(--bg)";
   iconEl.style.padding    = (padding ?? 4) + "px";
   if (typeof icon === "string" && icon.trimStart().startsWith("<")) {
@@ -688,6 +772,107 @@ function renderIcon(iconEl, icon, fill, bg, padding) {
   } else {
     iconEl.innerHTML = "";
     iconEl.textContent = icon || "🔗";
+  }
+  return iconEl
+}
+
+function logoReferanceSvgConverter(input, logoRef = "") {
+  return Object.hasOwn(logos, logoRef) ? logos[logoRef] : input;
+}
+
+function onUrlChange(url) {
+  if (checkUrlIfBad(url)) checkExistingLogos(url);
+}
+
+function checkUrlIfBad(url) {
+  try { new URL(url); }
+  catch { document.getElementById("scUrl").classList.add("error"); return false; }
+  document.getElementById("scUrl").classList.remove("error");
+  return true;
+}
+
+// function checkExistingLogos(url) {
+//   let hostname = new URL(url).hostname.replace("www.", "")
+
+//   Object.keys(logos).filter(n => n.split("#")[0] === hostname)
+
+//   let logo = logos["microsofty"]
+
+//   let logoScrl = document.getElementById("logo-scroll")
+
+//   for (let i=0; i<4; i++) {
+//     const iconEl = renderIcon(logo, "#ffffff", "#1d2027", "4px");
+//     logoScrl.innerHTML += iconEl
+//   }
+//   document.getElementById("existingLogosScrollfield").style.display = "block"
+// }
+
+function checkExistingLogos(url) {
+  const hostname = new URL(url).hostname.replace("www.", "");
+  const names = Object.keys(logos).filter(n => n.split("#")[0] === hostname);
+
+  const logoScrl = document.getElementById("logo-scroll");
+  logoScrl.innerHTML = "";
+  for (const name of names) {
+    const el = renderIcon(logos[name], "#ffffff", "#1d2027", 4);
+    el.title = name;
+    logoScrl.appendChild(el);
+  }
+  document.getElementById("existingLogosScrollfield").style.display =
+    names.length ? "block" : "none";
+}
+
+// checks wether to hide or show the function below
+function checkTextAreaInput(value) {
+  if (value !== "" && value.startsWith("<svg")) {
+    document.getElementById("scNewLogoNameColumn").style.display = "block"
+    tryFillLogoName()
+  } else {
+    document.getElementById("scNewLogoNameColumn").style.display = "none"
+  }
+}
+
+function tryFillLogoName() {
+  // fill in name or not
+  const logoNameInput = document.getElementById("logoRefName");
+  const URLInput = document.getElementById("scUrl").value
+
+  let urlHostname = new URL(URLInput).hostname.replace("www.", "")// remove the 3 ws also
+
+  if (logoNameInput.value === "" && urlHostname !== "") { // no name given, try URL hostname!
+    let potentialName = urlHostname
+    if (erLogoDuplikat(potentialName)) { // urlInput itself is already there, now we try to add #X <-- number
+      potentialName = "" // just in case
+      potentialName = duplicateNameCountAdd(urlHostname)
+    }
+
+    if (potentialName !== "") logoNameInput.value = potentialName
+  }
+}
+
+function duplicateNameCountAdd(base) {
+  for (let i = 2; i <= 100; i++) {
+    const tag = "#" + i;
+    const potName = base.slice(0, MAX_LOGONAME_LENGTH - tag.length) + tag;
+    if (!erLogoDuplikat(potName)) return potName;
+  }
+  return "";
+}
+
+function erLogoDuplikat(logonavn) {
+  return Object.hasOwn(logos, logonavn);
+}
+
+function svgNameDetector(inputFromTextArea) {
+  if (erLogoDuplikat(inputFromTextArea)) {
+    document.getElementById("scCreate").disabled = true //disable createbutton
+    document.getElementById("scNewLogoNameRow").classList.add("error")
+    document.getElementById("scNewLogoErrorMsg").style.display = "block"
+    // warn of duplicate name, maybe do "leggtil" button unavailable. If the user somehow forces a duplicate name through by makeing the button active, maybe then we set the duplicate name to #2 etc
+  } else {
+    document.getElementById("scCreate").disabled = false
+    document.getElementById("scNewLogoNameRow").classList.remove("error")
+    document.getElementById("scNewLogoErrorMsg").style.display = "none"
   }
 }
 
@@ -715,9 +900,12 @@ function buildCard(sc, idx, inFolder = false) {
   keyEl.textContent = k;
   keyEl.style.display = k ? "" : "none";
 
-  const iconEl = document.createElement("div");
-  iconEl.className = "icon";
-  renderIcon(iconEl, sc.icon, sc.iconFill, sc.iconBg, sc.iconPadding);
+  //product icon element
+  const iconEl = renderIcon(sc.icon, sc.iconFill, sc.iconBg, sc.iconPadding);
+  // ADD BACK THIS CODE -->
+  // let iconToDisplay = logoReferanceSvgConverter(sc.icon, sc.logoRef) //return actuall svg if logoref exists
+  // renderIcon(iconEl, iconToDisplay, sc.iconFill, sc.iconBg, sc.iconPadding);
+  
 
   const labelEl = document.createElement("div");
   labelEl.className = "label";
@@ -880,7 +1068,7 @@ function openAddPopup() {
   document.getElementById("kodeForm").classList.remove("visible");
   document.getElementById("typeKode").classList.remove("selected");
   populateFolderDropdowns();
-  document.getElementById("addPopup").classList.add("open");
+  document.getElementById("addPopup").classList.add("open");  
 }
 
 document.getElementById("addPopup").addEventListener("click", e => {
@@ -888,14 +1076,19 @@ document.getElementById("addPopup").addEventListener("click", e => {
 });
 function closeAddPopup() { document.getElementById("addPopup").classList.remove("open"); }
 
-document.getElementById("typeShortcut").addEventListener("click", () => {
+document.getElementById("typeShortcut").addEventListener("click", () => openSnarveiMenu());
+function openSnarveiMenu() {
   document.getElementById("typeShortcut").classList.add("selected");
   document.getElementById("typeFolder").classList.remove("selected");
   document.getElementById("typeKode").classList.remove("selected");
   document.getElementById("shortcutForm").classList.add("visible");
   document.getElementById("folderForm").classList.remove("visible");
   document.getElementById("kodeForm").classList.remove("visible");
-});
+  document.querySelector("#folder-and-icon-row #folderAdd").innerHTML = folderSVG("#4f4f4f", 30, "folderAddIcon");
+}
+
+
+
 document.getElementById("typeFolder").addEventListener("click", () => {
   document.getElementById("typeFolder").classList.add("selected");
   document.getElementById("typeShortcut").classList.remove("selected");
@@ -943,6 +1136,14 @@ document.getElementById("scPadding").addEventListener("input", () => {
   updateScPreview();
 });
 
+
+function checkFolderColor(folderId) {
+  const svg = document.querySelector("#folderAddIcon svg");
+  if (!svg) return;
+  const folder = folders.find(f => f.id === folderId);
+  svg.style.color = folder ? folder.fill : "transparent";
+}
+
 // folder preview
 function updateFolPreview() {
   const fill = document.getElementById("folFill").value;
@@ -954,26 +1155,61 @@ function updateFolPreview() {
 ["folFill","folBg"].forEach(id => document.getElementById(id).addEventListener("input", updateFolPreview));
 
 // create shortcut
-document.getElementById("scCreate").addEventListener("click", () => {
+document.getElementById("scCreate").addEventListener("click", () => CreateNewShortcut());
+
+function CreateNewShortcut() {
   const name = document.getElementById("scName").value.trim();
   const url  = document.getElementById("scUrl").value.trim();
   if (!name || !url) return alert("Navn og URL er påkrevd.");
+
+  let logoRefName = document.getElementById("logoRefName").value
+  
+  if (erLogoDuplikat(logoRefName)) {
+    logoRefName = duplicateNameCountAdd(logoRefName)
+  }
+  if (logoRefName.length > MAX_LOGONAME_LENGTH) { // sanity check
+    logoRefName = logoRefName.slice(0, MAX_LOGONAME_LENGTH);
+  }
+
   const folderId = document.getElementById("scFolder").value || null;
   if (folderId) {
     const count = shortcuts.filter(s => s.folderId === folderId).length;
-    if (count >= 10) return alert("Mappen er full (maks 10).");
+    if (count >= MAX_FOLDER_SIZE) return alert(`Mappen er full (maks ${MAX_FOLDER_SIZE}).`);
   }
-  shortcuts.push({
-    id: uid(), name,
-    icon: document.getElementById("scIcon").value.trim() || "🔗",
-    iconFill: document.getElementById("scFill").value,
-    iconBg: document.getElementById("scBg").value,
-    iconPadding: +document.getElementById("scPadding").value,
-    url, folderId
-  });
+
+  // save Logo here -->
+  // PushNewLogo()
+
+  PushNewShortcut(
+    name, 
+    document.getElementById("scIcon").value, 
+    document.getElementById("scFill").value,
+    document.getElementById("scBg").value,
+    +document.getElementById("scPadding").value,
+    url,
+    folderId
+  )
   saveData(); renderGrid(); closeAddPopup();
-});
+}
+
 document.getElementById("scCancel").addEventListener("click", closeAddPopup);
+
+function PushNewShortcut(scName, scIcon, scFill, scBg, scPadding, scUrl, scFolderId) {
+  shortcuts.push({
+    id: uid(), 
+    name: scName,
+    icon: scIcon.trim() || "🔗",
+    iconFill: scFill,
+    iconBg: scBg,
+    iconPadding: scPadding,
+    url: scUrl, 
+    folderId: scFolderId
+  });
+}
+
+function PushNewLogo(name, svg) {
+  logos[name] = svg;
+}
 
 // create folder
 document.getElementById("folCreate").addEventListener("click", () => {
@@ -1047,11 +1283,7 @@ document.getElementById("kodeParse").addEventListener("click", () => {
           if (!entry.url) return;
           const ic = (entry.icon && entry.icon.trim().startsWith("<")) ? entry.icon.trim()
             : FALLBACK_ICONS[Math.floor(Math.random() * FALLBACK_ICONS.length)];
-          shortcuts.push({
-            id: uid(), name: entry.name || "Snarvei", icon: ic,
-            iconFill: "#ffffff", iconBg: "#1d2027", iconPadding: 4,
-            url: entry.url, folderId: null
-          });
+          PushNewShortcut(entry.name || "Snarvei", ic, "#ffffff", "#1d2027", 4, entry.url, null)
           added++;
         });
         saveData(); renderGrid(); closeAddPopup();
