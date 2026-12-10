@@ -58,6 +58,19 @@ body {
   width: 100%;
 }
 
+#folderAdd {
+    background-color: #00000057;
+    padding: 5px 7px;
+    aspect-ratio: 1 / 1;
+    /* padding: 5px; */
+    border-radius: 50%;
+    align-items: center;
+    display: flex;
+    justify-content: center;
+}
+
+/* background: linear-gradient(221deg, #406acdf2, #151517b8); */
+
 #folder-and-icon-row {
   display: flex;
   flex-direction: row;
@@ -175,6 +188,7 @@ body.edit-mode .card .edit-overlay { display: flex; }
   position: fixed; inset: 0; z-index: 50;
   display: none; align-items: center; justify-content: center;
   background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+  gap: 20px;
 }
 .add-popup.open { display: flex; }
 .add-popup-box {
@@ -486,7 +500,7 @@ button:disabled {
 <div class="add-popup" id="addPopup">
   
   <!-- LOGO MENU -->
-  <div class="add-popup-box">
+  <div class="add-popup-box" style="max-width: 30%;">
     <h2>Dine logoer</h2>
     <div id="logo-scrollable">
       
@@ -702,10 +716,16 @@ function loadData() {
   const stored = S.get("sp_shortcuts", null);
   if (stored) return stored;
   // First load: import from links.js
-  return (typeof LINKS !== "undefined" ? LINKS : []).map(l => ({
-    id: uid(), name: l.label, icon: l.icon,
-    iconFill: "#ffffff", iconBg: "#1d2027", iconPadding: 4,
-    url: l.url, folderId: null, logoRef: l.logoRef || ""
+    return (typeof LINKS !== "undefined" ? LINKS : []).map(l => ({
+    id:          l.id          || uid(),
+    name:        l.name        || l.label || "Ukjent",
+    icon:        l.icon        || "🔗",
+    logoRef:     l.logoRef     || "",
+    iconFill:    l.iconFill    || "#ffffff",
+    iconBg:      l.iconBg      || "#1d2027",
+    iconPadding: l.iconPadding ?? 4,
+    url:         l.url         || "#",
+    folderId:    l.folderId    || null,
   }));
 }
 
@@ -1825,5 +1845,6 @@ populateFolderDropdowns();
 renderGrid();
 applyAll();
 </script>
+<script src="logo-cleanup.js"></script>
 </body>
 </html>
