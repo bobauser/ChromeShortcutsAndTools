@@ -412,6 +412,17 @@ button:disabled {
 
 /* folder SVG default color */
 .folder-svg { fill: #f5a623; }
+
+/* ── LOGO-VELGERE ── */
+#logo-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; }
+#logo-scrollable { display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow-y: auto; }
+#logo-scroll .icon, #logo-scrollable .icon {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); cursor: pointer;
+}
+#logo-scroll .icon:hover, #logo-scrollable .icon:hover { border-color: var(--accent); }
+#logo-scroll .icon svg, #logo-scrollable .icon svg { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
@@ -476,7 +487,7 @@ button:disabled {
   
   <!-- LOGO MENU -->
   <div class="add-popup-box">
-    <h2>Logoer vises her</h2>
+    <h2>Dine logoer</h2>
     <div id="logo-scrollable">
       
     </div>
@@ -552,7 +563,7 @@ button:disabled {
       <div id="folder-and-icon-row"> 
         <!-- <div class="big-icon"><img class="img-icon" src="icons/folder-open.svg" alt="" width="30" height="30"></div> -->
          <div id="folderAdd"></div>
-        <select id="scFolder" onchange="checkFolderColor(this.value)"><option value="">Ingen mappe</option></select>
+        <select id="scFolder" oninput="checkFolderColor(this.value)"><option value="">Ingen mappe</option></select>
       </div>
 
       <div class="popup-btn-row">
@@ -657,7 +668,7 @@ button:disabled {
 // FOLDER SVG (farge settes via fill-attributt)
 // ═══════════════════════════════════════════════════════
 function folderSVG(fill = "#f5a623", size = 34, customID="") {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color: ${fill}" ${customID ? `id="${customID}"` : ""}>
+  return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" style="color: ${fill}" ${customID ? `id="${customID}"` : ""}>
     <!-- back: your color, with a dark layer on top -->
     <path fill="currentColor" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
     <path fill="#000" fill-opacity="0.3" d="M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.68L11.3 6h6.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>
@@ -694,17 +705,13 @@ function loadData() {
   return (typeof LINKS !== "undefined" ? LINKS : []).map(l => ({
     id: uid(), name: l.label, icon: l.icon,
     iconFill: "#ffffff", iconBg: "#1d2027", iconPadding: 4,
-    url: l.url, folderId: null
+    url: l.url, folderId: null, logoRef: l.logoRef || ""
   }));
 }
 
 let shortcuts = loadData();
 let folders   = S.get("sp_folders", []);
-let logos   = S.get("sp_logos", {});
-
-// let logos = {
-//   "microsofty": `<svg aria-hidden="true" viewBox="0 0 25 25" fill="none" xmlns="http://www.w3.org/2000/svg" itemprop="logo" itemscope="itemscope" style=""><path d="M11.5216 0.5H0V11.9067H11.5216V0.5Z" fill="#f25022"></path><path d="M24.2418 0.5H12.7202V11.9067H24.2418V0.5Z" fill="#7fba00"></path><path d="M11.5216 13.0933H0V24.5H11.5216V13.0933Z" fill="#00a4ef"></path><path d="M24.2418 13.0933H12.7202V24.5H24.2418V13.0933Z" fill="#ffb900"></path></svg>`
-// }
+let logos   = S.get("sp_logos", null) || (typeof LOGOS !== "undefined" ? LOGOS : {});
 
 function saveData() {
   S.set("sp_shortcuts", shortcuts);
@@ -791,35 +798,48 @@ function checkUrlIfBad(url) {
   return true;
 }
 
-// function checkExistingLogos(url) {
-//   let hostname = new URL(url).hostname.replace("www.", "")
-
-//   Object.keys(logos).filter(n => n.split("#")[0] === hostname)
-
-//   let logo = logos["microsofty"]
-
-//   let logoScrl = document.getElementById("logo-scroll")
-
-//   for (let i=0; i<4; i++) {
-//     const iconEl = renderIcon(logo, "#ffffff", "#1d2027", "4px");
-//     logoScrl.innerHTML += iconEl
-//   }
-//   document.getElementById("existingLogosScrollfield").style.display = "block"
-// }
-
 function checkExistingLogos(url) {
-  const hostname = new URL(url).hostname.replace("www.", "");
-  const names = Object.keys(logos).filter(n => n.split("#")[0] === hostname);
+  const hostname = hostOf(url);
+  // A: logonavn som starter med domenet. B: logoer brukt av snarveier med samme domene (tåler omdøping)
+  const names = new Set(Object.keys(logos).filter(n => n.split("#")[0] === hostname));
+  shortcuts.forEach(s => {
+    if (s.logoRef && Object.hasOwn(logos, s.logoRef) && hostOf(s.url) === hostname) names.add(s.logoRef);
+  });
 
   const logoScrl = document.getElementById("logo-scroll");
   logoScrl.innerHTML = "";
   for (const name of names) {
     const el = renderIcon(logos[name], "#ffffff", "#1d2027", 4);
     el.title = name;
+    el.addEventListener("click", () => pickLogo(name));
     logoScrl.appendChild(el);
   }
   document.getElementById("existingLogosScrollfield").style.display =
-    names.length ? "block" : "none";
+    names.size ? "block" : "none";
+}
+
+// Hostname uten www., eller "" hvis teksten ikke er en gyldig URL
+function hostOf(u) {
+  try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+// Klikk på en lagret logo: navnet legges i textarea, og "gjenbruk"-tilfellet tar over
+function pickLogo(name) {
+  document.getElementById("scIcon").value = name;
+  checkTextAreaInput(name);
+  updateScPreview();
+}
+
+// Venstre meny: alle lagrede logoer
+function renderAllLogos() {
+  const box = document.getElementById("logo-scrollable");
+  box.innerHTML = "";
+  for (const name of Object.keys(logos)) {
+    const el = renderIcon(logos[name], "#ffffff", "#1d2027", 4);
+    el.title = name;
+    el.addEventListener("click", () => pickLogo(name));
+    box.appendChild(el);
+  }
 }
 
 // checks wether to hide or show the function below
@@ -829,6 +849,7 @@ function checkTextAreaInput(value) {
     tryFillLogoName()
   } else {
     document.getElementById("scNewLogoNameColumn").style.display = "none"
+    resetLogoNameState() // ellers kan "Legg til" bli stående disabled
   }
 }
 
@@ -837,7 +858,9 @@ function tryFillLogoName() {
   const logoNameInput = document.getElementById("logoRefName");
   const URLInput = document.getElementById("scUrl").value
 
-  let urlHostname = new URL(URLInput).hostname.replace("www.", "")// remove the 3 ws also
+  let urlHostname = ""
+  try { urlHostname = new URL(URLInput).hostname.replace(/^www\./, "") }
+  catch { return } // ugyldig URL: ingen forslag
 
   if (logoNameInput.value === "" && urlHostname !== "") { // no name given, try URL hostname!
     let potentialName = urlHostname
@@ -861,6 +884,12 @@ function duplicateNameCountAdd(base) {
 
 function erLogoDuplikat(logonavn) {
   return Object.hasOwn(logos, logonavn);
+}
+
+function resetLogoNameState() {
+  document.getElementById("scCreate").disabled = false
+  document.getElementById("scNewLogoNameRow").classList.remove("error")
+  document.getElementById("scNewLogoErrorMsg").style.display = "none"
 }
 
 function svgNameDetector(inputFromTextArea) {
@@ -901,10 +930,7 @@ function buildCard(sc, idx, inFolder = false) {
   keyEl.style.display = k ? "" : "none";
 
   //product icon element
-  const iconEl = renderIcon(sc.icon, sc.iconFill, sc.iconBg, sc.iconPadding);
-  // ADD BACK THIS CODE -->
-  // let iconToDisplay = logoReferanceSvgConverter(sc.icon, sc.logoRef) //return actuall svg if logoref exists
-  // renderIcon(iconEl, iconToDisplay, sc.iconFill, sc.iconBg, sc.iconPadding);
+  const iconEl = renderIcon(logoReferanceSvgConverter(sc.icon, sc.logoRef), sc.iconFill, sc.iconBg, sc.iconPadding);
   
 
   const labelEl = document.createElement("div");
@@ -1067,6 +1093,13 @@ function openAddPopup() {
   document.getElementById("kodeError").style.display = "none";
   document.getElementById("kodeForm").classList.remove("visible");
   document.getElementById("typeKode").classList.remove("selected");
+  document.getElementById("logoRefName").value = "";
+  document.getElementById("scNewLogoNameColumn").style.display = "none";
+  resetLogoNameState();
+  document.getElementById("scUrl").classList.remove("error");
+  document.getElementById("logo-scroll").innerHTML = "";
+  document.getElementById("existingLogosScrollfield").style.display = "none";
+  renderAllLogos();
   populateFolderDropdowns();
   document.getElementById("addPopup").classList.add("open");  
 }
@@ -1112,7 +1145,8 @@ document.getElementById("typeKode").addEventListener("click", () => {
 
 // shortcut preview
 function updateScPreview() {
-  const icon    = document.getElementById("scIcon").value.trim() || "📄";
+  const raw     = document.getElementById("scIcon").value.trim() || "📄";
+  const icon    = Object.hasOwn(logos, raw) ? logos[raw] : raw;
   const fill    = document.getElementById("scFill").value;
   const bg      = document.getElementById("scBg").value;
   const padding = +document.getElementById("scPadding").value;
@@ -1138,7 +1172,7 @@ document.getElementById("scPadding").addEventListener("input", () => {
 
 
 function checkFolderColor(folderId) {
-  const svg = document.querySelector("#folderAddIcon svg");
+  const svg = document.querySelector("#folderAddIcon.svg-icon");
   if (!svg) return;
   const folder = folders.find(f => f.id === folderId);
   svg.style.color = folder ? folder.fill : "transparent";
@@ -1162,39 +1196,49 @@ function CreateNewShortcut() {
   const url  = document.getElementById("scUrl").value.trim();
   if (!name || !url) return alert("Navn og URL er påkrevd.");
 
-  let logoRefName = document.getElementById("logoRefName").value
-  
-  if (erLogoDuplikat(logoRefName)) {
-    logoRefName = duplicateNameCountAdd(logoRefName)
-  }
-  if (logoRefName.length > MAX_LOGONAME_LENGTH) { // sanity check
-    logoRefName = logoRefName.slice(0, MAX_LOGONAME_LENGTH);
-  }
-
+  // Alle sjekker FØR vi endrer noe, ellers kan en logo bli lagret uten snarvei
   const folderId = document.getElementById("scFolder").value || null;
   if (folderId) {
     const count = shortcuts.filter(s => s.folderId === folderId).length;
     if (count >= MAX_FOLDER_SIZE) return alert(`Mappen er full (maks ${MAX_FOLDER_SIZE}).`);
   }
 
-  // save Logo here -->
-  // PushNewLogo()
+  // Hva ligger i ikon-feltet? 1) ny SVG  2) navn på eksisterende logo  3) emoji/tekst
+  const iconText = document.getElementById("scIcon").value.trim();
+  let icon = iconText;
+  let logoRef = "";
+
+  if (Object.hasOwn(logos, iconText)) {            // 2) gjenbruk: ingenting nytt lagres
+    logoRef = iconText;
+    icon = "";
+  } else if (iconText.startsWith("<svg")) {        // 1) ny SVG
+    let logoName = document.getElementById("logoRefName").value.trim().slice(0, MAX_LOGONAME_LENGTH);
+    if (logoName && erLogoDuplikat(logoName)) logoName = duplicateNameCountAdd(logoName); // sikkerhetsnett
+    if (logoName) {
+      PushNewLogo(logoName, iconText);
+      logoRef = logoName;
+      icon = "";
+    }
+    // uten logonavn blir SVG-en liggende i icon, som før
+  }
+  // 3) ellers: emoji/tekst i icon, som før
 
   PushNewShortcut(
-    name, 
-    document.getElementById("scIcon").value, 
+    name,
+    icon,
     document.getElementById("scFill").value,
     document.getElementById("scBg").value,
     +document.getElementById("scPadding").value,
     url,
-    folderId
+    folderId,
+    logoRef
   )
   saveData(); renderGrid(); closeAddPopup();
 }
 
 document.getElementById("scCancel").addEventListener("click", closeAddPopup);
 
-function PushNewShortcut(scName, scIcon, scFill, scBg, scPadding, scUrl, scFolderId) {
+function PushNewShortcut(scName, scIcon, scFill, scBg, scPadding, scUrl, scFolderId, scLogoRef = "") {
   shortcuts.push({
     id: uid(), 
     name: scName,
@@ -1203,7 +1247,8 @@ function PushNewShortcut(scName, scIcon, scFill, scBg, scPadding, scUrl, scFolde
     iconBg: scBg,
     iconPadding: scPadding,
     url: scUrl, 
-    folderId: scFolderId
+    folderId: scFolderId,
+    logoRef: scLogoRef
   });
 }
 
@@ -1341,7 +1386,7 @@ function openEditModal(id, inFolder = false, isFolder = false) {
     const sc = shortcuts.find(s => s.id === id);
     document.getElementById("editModalTitle").textContent = "Rediger snarvei";
     document.getElementById("emName").value   = sc.name;
-    iconField.value = sc.icon || "";
+    iconField.value = (sc.logoRef && Object.hasOwn(logos, sc.logoRef)) ? sc.logoRef : (sc.icon || "");
     iconField.style.display = "";
     document.getElementById("emFill").value   = sc.iconFill || "#ffffff";
     document.getElementById("emBg").value     = sc.iconBg   || "#1d2027";
@@ -1368,7 +1413,11 @@ document.getElementById("emSave").addEventListener("click", () => {
   } else {
     const sc = shortcuts.find(s => s.id === editingId);
     sc.name       = document.getElementById("emName").value.trim() || sc.name;
-    sc.icon       = document.getElementById("emIcon").value.trim() || sc.icon;
+    const newIcon = document.getElementById("emIcon").value.trim();
+    if (newIcon) {
+      if (Object.hasOwn(logos, newIcon)) { sc.logoRef = newIcon; sc.icon = ""; }
+      else { sc.icon = newIcon; sc.logoRef = ""; }
+    }
     sc.iconFill   = document.getElementById("emFill").value;
     sc.iconBg     = document.getElementById("emBg").value;
     sc.url        = document.getElementById("emUrl").value.trim() || sc.url;
@@ -1504,10 +1553,11 @@ document.getElementById("reorderClose").addEventListener("click", () => {
 // Download links.js
 document.getElementById("downloadLinks").addEventListener("click", () => {
   const lines = shortcuts.map(sc => {
-    return `  { id: "${sc.id}", name: ${JSON.stringify(sc.name)}, icon: ${JSON.stringify(sc.icon)}, iconFill: "${sc.iconFill}", iconBg: "${sc.iconBg}", iconPadding: ${sc.iconPadding}, url: ${JSON.stringify(sc.url)}, folderId: ${sc.folderId ? `"${sc.folderId}"` : "null"} }`;
+    return `  { id: "${sc.id}", name: ${JSON.stringify(sc.name)}, icon: ${JSON.stringify(sc.icon)}, logoRef: ${JSON.stringify(sc.logoRef || "")}, iconFill: "${sc.iconFill}", iconBg: "${sc.iconBg}", iconPadding: ${sc.iconPadding}, url: ${JSON.stringify(sc.url)}, folderId: ${sc.folderId ? `"${sc.folderId}"` : "null"} }`;
   });
   const folLines = folders.map(f => `  { id: "${f.id}", name: ${JSON.stringify(f.name)}, fill: "${f.fill}", bg: "${f.bg}" }`);
-  const content = `// Sikkerhetskopi generert ${new Date().toLocaleString("no-NO")}\nconst LINKS = [\n${lines.join(",\n")}\n];\nconst FOLDERS = [\n${folLines.join(",\n")}\n];\n`;
+  const logoLines = Object.entries(logos).map(([n, svg]) => `  ${JSON.stringify(n)}: ${JSON.stringify(svg)}`);
+  const content = `// Sikkerhetskopi generert ${new Date().toLocaleString("no-NO")}\nconst LINKS = [\n${lines.join(",\n")}\n];\nconst FOLDERS = [\n${folLines.join(",\n")}\n];\nconst LOGOS = {\n${logoLines.join(",\n")}\n};\n`;
   const a = document.createElement("a");
   a.href = "data:text/javascript;charset=utf-8," + encodeURIComponent(content);
   a.download = "links.js";
@@ -1531,7 +1581,7 @@ document.getElementById("importLinksFile").addEventListener("change", function()
     try {
       // Execute the JS file in a sandboxed scope to extract LINKS and FOLDERS
       const code = e.target.result;
-      const fn = new Function(code + "\nreturn { LINKS: typeof LINKS !== 'undefined' ? LINKS : [], FOLDERS: typeof FOLDERS !== 'undefined' ? FOLDERS : [] };");
+      const fn = new Function(code + "\nreturn { LINKS: typeof LINKS !== 'undefined' ? LINKS : [], FOLDERS: typeof FOLDERS !== 'undefined' ? FOLDERS : [], LOGOS: typeof LOGOS !== 'undefined' ? LOGOS : null };");
       const result = fn();
 
       if (!Array.isArray(result.LINKS)) throw new Error("Fant ingen LINKS-array");
@@ -1541,6 +1591,7 @@ document.getElementById("importLinksFile").addEventListener("change", function()
         id:          l.id          || uid(),
         name:        l.name        || l.label || "Ukjent",
         icon:        l.icon        || "🔗",
+        logoRef:     l.logoRef     || "",
         iconFill:    l.iconFill    || "#ffffff",
         iconBg:      l.iconBg      || "#1d2027",
         iconPadding: l.iconPadding ?? 4,
@@ -1554,10 +1605,11 @@ document.getElementById("importLinksFile").addEventListener("change", function()
         bg:   f.bg   || "#1d2027",
       }));
 
-      pendingImport = { shortcuts: importedShortcuts, folders: importedFolders };
+      const importedLogos = (result.LOGOS && typeof result.LOGOS === "object") ? result.LOGOS : null;
+      pendingImport = { shortcuts: importedShortcuts, folders: importedFolders, logos: importedLogos };
 
       document.getElementById("importSummary").textContent =
-        `Filen inneholder ${importedShortcuts.length} snarvei${importedShortcuts.length !== 1 ? "er" : ""} og ${importedFolders.length} mappe${importedFolders.length !== 1 ? "r" : ""}.`;
+        `Filen inneholder ${importedShortcuts.length} snarvei${importedShortcuts.length !== 1 ? "er" : ""} og ${importedFolders.length} mappe${importedFolders.length !== 1 ? "r" : ""}${importedLogos ? ` og ${Object.keys(importedLogos).length} logo(er)` : ""}.`;
 
       document.getElementById("importModal").classList.add("open");
     } catch(err) {
@@ -1578,6 +1630,7 @@ document.getElementById("importConfirm").addEventListener("click", () => {
   if (!pendingImport) return;
   shortcuts = pendingImport.shortcuts;
   folders   = pendingImport.folders;
+  if (pendingImport.logos) logos = pendingImport.logos; // gamle filer uten LOGOS beholder dagens logoer
   saveData();
   renderGrid();
   populateFolderDropdowns();
